@@ -84,6 +84,19 @@ body.noauth #nav,body.noauth .side-foot{display:none}
 .kg{transition:box-shadow .15s ease,border-color .15s ease}.kg:hover{border-color:var(--ac);box-shadow:0 4px 14px rgba(0,0,0,.1)}
 .dv.s0{border-left-color:var(--ok)}.dv.s1{border-left-color:var(--ac)}.dv.s2{border-left-color:#E5A100}.dv.s3{border-left-color:var(--mu)}.dv.s4{border-left-color:var(--er)}
 .dv b{font-size:15px}
+/* фото моделі */
+.dvr{display:flex;gap:10px;align-items:center}.dvt{flex:1;min-width:0}
+.dvi{width:84px;height:84px;object-fit:contain;flex:none;border-radius:10px}
+.dinfo{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.dinfo .kv{flex:1;min-width:260px}
+.mph{flex:0 0 220px;max-width:100%}
+.mphv{display:flex;align-items:center;justify-content:center;border-radius:12px;padding:8px}
+.mphv img{max-width:100%;max-height:220px;object-fit:contain;display:block}
+dialog .mphv{margin:10px 0;min-height:160px;background:repeating-conic-gradient(var(--bd) 0 25%,transparent 0 50%) 50%/16px 16px}
+.mphup{display:inline-block;border:1px solid var(--bd);padding:8px 13px;border-radius:8px;cursor:pointer;color:var(--tx);font-size:14px;font-weight:500;margin:0;text-align:center;width:100%}
+.mphup:hover{border-color:var(--mu)}
+/* у темній темі чорний принтер зливається з фоном — легке світле «сяйво» під фото */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .dvi,:root:not([data-theme="light"]) .mph .mphv{background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent)}}
+:root[data-theme="dark"] .dvi,:root[data-theme="dark"] .mph .mphv{background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent)}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--ac2);color:var(--ac);margin:2px 4px 0 0;white-space:nowrap}
 .tag.w{background:color-mix(in srgb,#F5B301 28%,var(--card));color:var(--wr)}
 .tag.e{background:color-mix(in srgb,var(--er) 15%,var(--card));color:var(--er)}
@@ -633,7 +646,7 @@ const ROLES={pending:"очікує",viewer:"перегляд",tech:"технік
 const EV={checkout:"Видано",checkin:"Прийнято",status:"Статус",inventory:"Звірено",work:"Робота",edit:"Зміна"};
 
 /* ---------- стан ---------- */
-const S={devices:[],events:[],users:[],files:[],stock:[],requests:[],audit:[],counters:[],maint:[],inv:null};
+const S={devices:[],events:[],users:[],files:[],stock:[],requests:[],audit:[],counters:[],maint:[],models:[],inv:null};
 const LOADED={dev:false,stk:false};
 let ME=null,ST="load",ERR="",REG=null,NOPROF=false,started=false,TAB="info",lastKey="";
 const freshF=()=>({q:"",status:"",loc:"",resp:"",model:""});
@@ -707,6 +720,84 @@ async function uploadFile(file,did){
 }
 const safeData=s=>/^data:(image\/(jpeg|png|webp|gif)|application\/pdf);base64,[A-Za-z0-9+\/=]+$/.test(s||"");
 
+/* ---------- фото моделі: одне на модель, з автоматично видаленим фоном ---------- */
+const modelKey=m=>String(m||"").trim().toLowerCase().replace(/[^a-z0-9а-яіїєґ]+/gi,"-").replace(/^-+|-+$/g,"").slice(0,80);
+const safeImg=s=>/^data:image\/(webp|png);base64,[A-Za-z0-9+\/=]+$/.test(s||"");
+const modelImg=d=>{if(!d||!d.model)return "";const m=S.models.find(x=>x.id===modelKey(d.model));return m&&safeImg(m.img)?m.img:""};
+let BGR=null,PEND=null;
+// бібліотека видалення фону працює локально в браузері: фото нікуди не відправляється, з інтернету завантажується лише сама модель (~40 МБ, один раз, далі з кешу)
+const loadBgr=()=>BGR||(BGR=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm").catch(e=>{BGR=null;throw e}));
+async function toCanvas(src,max){
+  const bmp=await createImageBitmap(src),k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d",{willReadFrequently:true}).drawImage(bmp,0,0,c.width,c.height);return c;
+}
+async function cutout(file){
+  const lib=await loadBgr();
+  const pre=await new Promise(ok=>toCanvas(file,1600).then(c=>c.toBlob(ok,"image/jpeg",.92)));
+  const png=await lib.removeBackground(pre,{model:"isnet_quint8",output:{format:"image/png"}});
+  const c=await toCanvas(png,4000),x=c.getContext("2d",{willReadFrequently:true}),W=c.width,H=c.height,N=W*H;
+  const id=x.getImageData(0,0,W,H),px=id.data;
+  // 1) чистимо напівпрозорі «плями» фону
+  for(let p=0;p<N;p++){const a=px[p*4+3];px[p*4+3]=a<110?0:a>200?255:a}
+  // 2) лишаємо лише великі суцільні області (сам принтер), дрібне сміття прибираємо.
+  //    Спершу «стоншуємо» маску (ерозія), щоб розірвати тонкі місточки між принтером і плямами фону
+  const R=Math.max(2,Math.round(Math.max(W,H)/300));
+  const morph=(m,r,dil)=>{const t=new Uint8Array(N),o=new Uint8Array(N);
+    for(let y=0;y<H;y++)for(let i=0;i<W;i++){let v=dil?0:1;for(let k=-r;k<=r&&(dil?!v:v);k++){const j=i+k;const s=j<0||j>=W?0:m[y*W+j];v=dil?(v|s):(v&s)}t[y*W+i]=v}
+    for(let y=0;y<H;y++)for(let i=0;i<W;i++){let v=dil?0:1;for(let k=-r;k<=r&&(dil?!v:v);k++){const j=y+k;const s=j<0||j>=H?0:t[j*W+i];v=dil?(v|s):(v&s)}o[y*W+i]=v}
+    return o};
+  const mask=new Uint8Array(N);for(let p=0;p<N;p++)mask[p]=px[p*4+3]?1:0;
+  const er=morph(mask,R,false),lab=new Int32Array(N),st=new Int32Array(N),sz=[0];
+  for(let p=0;p<N;p++){
+    if(lab[p]||!er[p])continue;
+    const L=sz.length;let n=0,sp=0;st[sp++]=p;lab[p]=L;
+    while(sp){const q=st[--sp],qx=q%W;n++;
+      if(qx>0&&!lab[q-1]&&er[q-1]){lab[q-1]=L;st[sp++]=q-1}
+      if(qx<W-1&&!lab[q+1]&&er[q+1]){lab[q+1]=L;st[sp++]=q+1}
+      if(q>=W&&!lab[q-W]&&er[q-W]){lab[q-W]=L;st[sp++]=q-W}
+      if(q<N-W&&!lab[q+W]&&er[q+W]){lab[q+W]=L;st[sp++]=q+W}}
+    sz.push(n);
+  }
+  const big=Math.max(0,...sz),keepL=sz.map(n=>n>=big*.15),kept=new Uint8Array(N);
+  for(let p=0;p<N;p++)if(lab[p]&&keepL[lab[p]])kept[p]=1;
+  const zone=morph(kept,R+1,true); // повертаємо краї принтера після ерозії
+  // 3) обрізаємо порожні прозорі краї, щоб принтер займав усе фото
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let p=0;p<N;p++){
+    if(!zone[p]||!mask[p]){px[p*4+3]=0;continue}
+    const i=p%W,y=(p-i)/W;if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y;
+  }
+  x.putImageData(id,0,0);
+  if(x1<0)throw new Error("Не вдалося знайти принтер на фото. Сфотографуйте його ближче й на контрастному фоні.");
+  const w=x1-x0+1,h=y1-y0+1,pad=Math.round(Math.max(w,h)*.04);
+  for(const side of [480,360,260]){
+    const k=Math.min(1,side/(Math.max(w,h)+2*pad)),o=document.createElement("canvas");
+    o.width=Math.round(w*k)+2*Math.round(pad*k);o.height=Math.round(h*k)+2*Math.round(pad*k);
+    const ox=o.getContext("2d");ox.imageSmoothingQuality="high";ox.drawImage(c,x0,y0,w,h,Math.round(pad*k),Math.round(pad*k),Math.round(w*k),Math.round(h*k));
+    let url=o.toDataURL("image/webp",.86);if(!url.startsWith("data:image/webp"))url=o.toDataURL("image/png");
+    if(url.length<=380000)return url;
+  }
+  throw new Error("Фото завелике після обробки");
+}
+async function modelPhotoPick(file,d){
+  if(!file.type.startsWith("image/"))return alert("Оберіть фото");
+  PEND=null;
+  dlg(`<h3>Фото моделі: ${esc(d.model)}</h3><p>⏳ Обробляю фото: прибираю фон…</p><p class=mu>Уперше це може тривати до хвилини: завантажується модуль обробки. Далі — кілька секунд.</p>`);
+  try{
+    const img=await cutout(file);
+    PEND={key:modelKey(d.model),name:d.model.slice(0,80),img};
+    dlg(`<h3>Фото моделі: ${esc(d.model)}</h3><div class=mphv><img src="${img}" alt=""></div><p class=mu>Фото покажеться в усіх пристроях цієї моделі.${S.models.some(m=>m.id===PEND.key)?" Поточне фото буде замінено.":" Змінити чи видалити його потім зможе лише адміністратор."}</p><div class=row style="margin-top:12px"><button class=p data-a=mphsave>Зберегти</button><button data-a=x>Скасувати</button></div>`);
+  }catch(e){dlg(`<h3>Не вдалося обробити фото</h3><p>${esc(e&&e.message||e)}</p><p class=mu>Порада: принтер повністю в кадрі, рівне світло, однотонний фон (стіна, стіл).</p><div class=row style="margin-top:12px"><button data-a=x>Закрити</button></div>`)}
+}
+function modelPhotoBlock(d){
+  const img=modelImg(d),has=S.models.some(m=>m.id===modelKey(d.model));
+  const up=t=>`<label class=mphup>${t}<input id=mfu data-id="${esc(d.id)}" type=file accept="image/*" hidden></label>`;
+  if(img)return `<div class=mph><div class=mphv><img src="${img}" alt="${esc(d.model)}"></div>${isAdmin()?`<div class=row style="justify-content:center;margin-top:6px">${up("🔄 Замінити")}<button class=d data-a=mphdel data-id="${esc(d.id)}" style="min-height:32px;padding:4px 10px">Видалити</button></div>`:""}</div>`;
+  if(has||!canEdit()||!d.model)return "";
+  return `<div class=mph>${up("📷 Додати фото моделі")}<p class=mu style="text-align:center;margin:6px 0 0">Фон прибирається автоматично</p></div>`;
+}
+
 /* ---------- експорт у CSV (відкривається в Excel) ---------- */
 function downloadCsv(name,rows){
   // «;» — роздільник, який очікує Excel з українськими регіональними налаштуваннями; BOM — щоб Excel прочитав кирилицю як UTF-8
@@ -779,7 +870,7 @@ function listFor(kind){
     .sort((a,b)=>(a.model+a.sn).localeCompare(b.model+b.sn,"uk"));
 }
 const fsel=(l,key,opts)=>`<div><label>${l}</label><select data-f=${key}><option value="">Усі</option>${opts.map(o=>`<option ${F[key]===o?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
-const card=d=>`<a class="card dv ${sc(d.status)}" href="#/d/${esc(d.id)}"><b>${esc(d.model)} ${esc(d.sn)}</b><div>${statusTag(d.status)}${d.tag?`<span class="tag g">${esc(d.tag)}</span>`:""}</div><div class=mu>${esc(d.loc||"без розташування")}${d.ip?" · "+esc(d.ip):""}</div><div class=mu>${d.resp?"Відповідальний: "+esc(d.resp):"Без відповідального"}</div>${d.assign?`<div class=mu>Закріплено за: ${esc(d.assign)}</div>`:""}</a>`;
+const card=d=>{const im=modelImg(d);return `<a class="card dv ${sc(d.status)}" href="#/d/${esc(d.id)}"><div class=dvr><div class=dvt><b>${esc(d.model)} ${esc(d.sn)}</b><div>${statusTag(d.status)}${d.tag?`<span class="tag g">${esc(d.tag)}</span>`:""}</div><div class=mu>${esc(d.loc||"без розташування")}${d.ip?" · "+esc(d.ip):""}</div><div class=mu>${d.resp?"Відповідальний: "+esc(d.resp):"Без відповідального"}</div>${d.assign?`<div class=mu>Закріплено за: ${esc(d.assign)}</div>`:""}</div>${im?`<img class=dvi src="${im}" alt="" loading=lazy>`:""}</div></a>`};
 function listPage(kind){
   const K=KINDS[kind],l=listFor(kind),ds=S.devices.filter(x=>x.kind===kind);
   return ph(K.many,K.icon,"Усі пристрої цього типу")+
@@ -804,7 +895,7 @@ function devPage(id){
   let body="";
   if(TAB==="info"){
     const li=d.lastInv?fmt(d.lastInv):"ніколи",old=!d.lastInv||new Date(d.lastInv)<Date.now()-INV_DAYS*864e5;
-    body=`<div class=card><dl class=kv><dt>Тип</dt><dd>${K.one}</dd><dt>Інвентарний номер</dt><dd>${esc(d.tag||"—")}</dd><dt>Модель</dt><dd>${esc(d.model)}</dd><dt>Серійний номер</dt><dd>${esc(d.sn||"—")}</dd><dt>Статус</dt><dd>${statusTag(d.status)}</dd><dt>Розташування</dt><dd>${esc(d.loc||"—")}</dd><dt>Відповідальний</dt><dd>${esc(d.resp||"—")}</dd>${d.kind==="laptop"?`<dt>Закріплено за</dt><dd>${esc(d.assign||"—")}</dd>`:""}${d.kind==="printer"?`<dt>IP</dt><dd>${esc(d.ip||"—")}</dd><dt>Картридж</dt><dd>${esc(d.cart||"—")}</dd><dt>Лічильник, стор.</dt><dd>${d.cnt?esc(d.cnt):"—"}</dd><dt>Навантаження</dt><dd>${loadOf(d)?loadOf(d)+" стор./міс.":"—"}</dd><dt>Ресурс картриджа</dt><dd>${d.res?esc(d.res)+" стор.":"—"}</dd><dt>Остання заміна</dt><dd>${d.cdate?fmt(d.cdate):"—"}</dd><dt>Прогноз</dt><dd>${forecast(d)?fcTag(forecast(d)):'<span class=mu>не налаштовано</span>'}</dd>`:""}<dt>Остання звірка</dt><dd>${li} ${old?'<span class="tag w">потрібна звірка</span>':""}</dd><dt>Нотатка</dt><dd>${esc(d.note||"—")}</dd></dl></div>${compatCard(d)}${devReqs(id)}`;
+    body=`<div class="card dinfo"><dl class=kv><dt>Тип</dt><dd>${K.one}</dd><dt>Інвентарний номер</dt><dd>${esc(d.tag||"—")}</dd><dt>Модель</dt><dd>${esc(d.model)}</dd><dt>Серійний номер</dt><dd>${esc(d.sn||"—")}</dd><dt>Статус</dt><dd>${statusTag(d.status)}</dd><dt>Розташування</dt><dd>${esc(d.loc||"—")}</dd><dt>Відповідальний</dt><dd>${esc(d.resp||"—")}</dd>${d.kind==="laptop"?`<dt>Закріплено за</dt><dd>${esc(d.assign||"—")}</dd>`:""}${d.kind==="printer"?`<dt>IP</dt><dd>${esc(d.ip||"—")}</dd><dt>Картридж</dt><dd>${esc(d.cart||"—")}</dd><dt>Лічильник, стор.</dt><dd>${d.cnt?esc(d.cnt):"—"}</dd><dt>Навантаження</dt><dd>${loadOf(d)?loadOf(d)+" стор./міс.":"—"}</dd><dt>Ресурс картриджа</dt><dd>${d.res?esc(d.res)+" стор.":"—"}</dd><dt>Остання заміна</dt><dd>${d.cdate?fmt(d.cdate):"—"}</dd><dt>Прогноз</dt><dd>${forecast(d)?fcTag(forecast(d)):'<span class=mu>не налаштовано</span>'}</dd>`:""}<dt>Остання звірка</dt><dd>${li} ${old?'<span class="tag w">потрібна звірка</span>':""}</dd><dt>Нотатка</dt><dd>${esc(d.note||"—")}</dd></dl>${modelPhotoBlock(d)}</div>${compatCard(d)}${devReqs(id)}`;
   }else if(TAB==="hist"){
     body=`<div class=card>${evs.length?evs.map(evRow).join(""):"<p class=mu>Подій ще немає</p>"}</div>`;
   }else if(TAB==="works"){
@@ -956,6 +1047,17 @@ document.addEventListener("click",async e=>{
       await setDoc(doc(fdb,"users",u.uid),{email:u.email,name:((REG&&REG.name)||u.displayName||u.email||"").slice(0,60),role:"pending",active:true});location.reload()}catch(x){fail(x)}return}
   if(a==="x"){d.close();return}
   if(a==="print"){window.print();return}
+  if(a==="mphsave"){
+    if(!canEdit()||!PEND)return;
+    const exists=S.models.some(m=>m.id===PEND.key);
+    if(exists&&!isAdmin())return alert("Замінити фото може лише адміністратор.");
+    b.disabled=true;
+    try{await setDoc(doc(fdb,"models",PEND.key),{name:PEND.name,img:PEND.img,by:byName(),ts:Date.now()});log(exists?"Фото моделі: заміна":"Фото моделі",PEND.name);PEND=null;d.close()}
+    catch(x){b.disabled=false;fail(x)}return}
+  if(a==="mphdel"){
+    if(!isAdmin())return;const dv0=dv(id);if(!dv0)return;
+    if(!confirm("Видалити фото моделі «"+dv0.model+"»? Воно зникне в усіх пристроях цієї моделі."))return;
+    try{await deleteDoc(doc(fdb,"models",modelKey(dv0.model)));log("Фото моделі: видалення",dv0.model)}catch(x){fail(x)}return}
   if(a==="expd"||a==="exps"||a==="expw"){if(!canView())return;a==="expd"?exportDevices(b.dataset.k):a==="exps"?exportStock():exportWorks();return}
   /* усе нижче потребує прав */
   const needEdit=["adds","edits","saves","stp","stm","add","savedev","co","ci","st","wk","inv","lab","edit","saveco","saveci","savest","savewk","delf","lball","lbnone","lbprint","labprint"];
@@ -1087,6 +1189,7 @@ document.addEventListener("change",async e=>{
   if(t.dataset.ur&&isAdmin()){
     if(t.dataset.ur===ADMIN_UID||t.dataset.ur===ME.uid){render();return}
     try{const u0=S.users.find(x=>x.id===t.dataset.ur);await setDoc(doc(fdb,"users",t.dataset.ur),{role:t.value},{merge:true});log("Користувач: роль",(u0?u0.email:t.dataset.ur)+" → "+(ROLES[t.value]||t.value))}catch(x){fail(x)}return}
+  if(t.id==="mfu"&&t.files[0]&&canEdit()){const d=dv(t.dataset.id),f=t.files[0];t.value="";if(d)await modelPhotoPick(f,d);return}
   if(t.id==="fu"&&t.files[0]&&canEdit()){const id=route().id;await uploadFile(t.files[0],id);t.value=""}
 });
 document.addEventListener("input",e=>{if(e.target.id==="q"){F.q=e.target.value;render()}});
@@ -1101,6 +1204,7 @@ function start(){
     onSnapshot(collection(fdb,"stock"),sn=>{S.stock=sn.docs.map(d=>({...d.data(),id:d.id}));LOADED.stk=true;render()},()=>{});
     onSnapshot(collection(fdb,"events"),sn=>{S.events=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
     onSnapshot(collection(fdb,"requests"),sn=>{S.requests=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
+    onSnapshot(collection(fdb,"models"),sn=>{S.models=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
   }
   if(isAdmin()){
     onSnapshot(query(collection(fdb,"audit"),orderBy("ts","desc"),limit(300)),sn=>{S.audit=sn.docs.map(d=>({...d.data(),id:d.id}));if(route().page==="journal")render()},()=>{});

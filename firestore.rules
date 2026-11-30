@@ -133,6 +133,24 @@ service cloud.firestore {
       allow delete: if canEdit();
     }
 
+    // ---------- фото моделей: одне на модель (id = нормалізована назва моделі) ----------
+    // додати може технік/адмін; замінити чи видалити — лише адмін
+    match /models/{id} {
+      function validModel() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name','img','by','ts'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && d.img is string && d.img.size() <= 400000
+          && (d.img[0:15] == 'data:image/webp' || d.img[0:14] == 'data:image/png')
+          && (d.by == request.auth.token.email || (isSuper() && d.by == 'адміністратор'))
+          && d.ts is number;
+      }
+      allow read: if canView();
+      allow create: if canEdit() && validModel();
+      allow update: if isAdmin() && validModel();
+      allow delete: if isAdmin();
+    }
+
     // ---------- заявки на несправності: створює будь-хто з доступом, статуси міняє технік/адмін ----------
     match /requests/{id} {
       function validReq() {
