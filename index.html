@@ -6,7 +6,7 @@
 <title>Облік техніки</title>
 <meta name="theme-color" content="#111827">
 <script>if(window.top!==window.self)document.documentElement.style.display="none"</script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
+<script src="vendor/qrcode-1.0.0.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -183,9 +183,9 @@ details.card summary{cursor:pointer}
 <dialog id="dg"></dialog>
 <dialog id="scd"></dialog>
 <script type="module">
-import {initializeApp,deleteApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,setDoc,addDoc,deleteDoc,onSnapshot,getDoc,query,where,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeApp,deleteApp} from "./vendor/firebase-10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,setDoc,addDoc,deleteDoc,writeBatch,onSnapshot,getDoc,query,where,orderBy,limit} from "./vendor/firebase-10.12.2/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,onAuthStateChanged,signOut} from "./vendor/firebase-10.12.2/firebase-auth.js";
 
 /* ============ НАЛАШТУВАННЯ: заповніть значення (див. інструкцію) ============ */
 // Налаштування сайту. Заповніть значення за інструкцією (кроки 5 і 6).
@@ -681,13 +681,23 @@ const ph=(t,i,s,crumb)=>`<div class=ph><div class=bc><a href="#/">Головна
 
 /* ---------- запис у базу ---------- */
 const byName=()=>ME&&ME.sup?"адміністратор":auth.currentUser.email;
-async function addEvent(did,type,text,x={}){
-  const d=dv(did);
-  return addDoc(collection(fdb,"events"),{did,type,sub:String(x.sub||"").slice(0,60),date:x.date||today(),text:String(text).slice(0,300),cost:Math.min(999999,Math.max(0,num(x.cost))),by:byName(),resp:String(x.resp??(d?d.resp:"")).slice(0,80),ts:Date.now()});
-}
+const evData=(did,type,text,x={})=>{const d=dv(did);return {did,type,sub:String(x.sub||"").slice(0,60),date:x.date||today(),text:String(text).slice(0,300),cost:Math.min(999999,Math.max(0,num(x.cost))),by:byName(),resp:String(x.resp??(d?d.resp:"")).slice(0,80),ts:Date.now()}};
+const addEvent=(did,type,text,x={})=>addDoc(collection(fdb,"events"),evData(did,type,text,x));
 const log=(act,text)=>{try{addDoc(collection(fdb,"audit"),{act:String(act).slice(0,40),text:String(text).slice(0,300),by:byName(),ts:Date.now()}).catch(()=>{})}catch(e){}};
-const patchDevice=(id,upd)=>setDoc(doc(fdb,"devices",id),upd,{merge:true});
+// Пристрій змінюється лише разом із записом в історії (одним пакетом).
+// Поле ev = id першої події; правила Firestore перевіряють, що ця подія створюється в тому ж пакеті.
+// evs: [[тип, текст, {sub,date,cost,resp}], ...]; перша подія визначає «причину» зміни.
+function saveDevice(id,data,evs,merge){
+  const b=writeBatch(fdb),refs=evs.map(()=>doc(collection(fdb,"events")));
+  evs.forEach(([t,tx,x],i)=>b.set(refs[i],evData(id,t,tx,x)));
+  b.set(doc(fdb,"devices",id),{...data,ev:refs[0].id},merge?{merge:true}:{});
+  return b.commit();
+}
+const patchDevice=(id,upd,evs)=>saveDevice(id,upd,evs,true);
 const fail=e=>alert("Помилка: "+(e&&(e.code||e.message)||e));
+// Правила бази приймають лише записи з точним часом (±5 хв). Перевіряємо годинник пристрою за часом сервера сайту.
+fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(r=>{const t=Date.parse(r.headers.get("date")||"");if(!t)return;
+  const m=Math.round((Date.now()-t)/60000);if(Math.abs(m)>=4)alert("Годинник цього пристрою "+(m>0?"поспішає":"відстає")+" приблизно на "+Math.abs(m)+" хв. Збереження змін не працюватиме — увімкніть автоматичне налаштування часу.")}).catch(()=>{});
 
 /* ---------- файли пристрою ---------- */
 let unF=null,watchedId=null;
@@ -726,16 +736,34 @@ const safeImg=s=>/^data:image\/(webp|png);base64,[A-Za-z0-9+\/=]+$/.test(s||"");
 const modelImg=d=>{if(!d||!d.model)return "";const m=S.models.find(x=>x.id===modelKey(d.model));return m&&safeImg(m.img)?m.img:""};
 let BGR=null,PEND=null;
 // бібліотека видалення фону працює локально в браузері: фото нікуди не відправляється, з інтернету завантажується лише сама модель (~40 МБ, один раз, далі з кешу)
-const loadBgr=()=>BGR||(BGR=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm").catch(e=>{BGR=null;throw e}));
+// Бібліотека стороння (CDN), тому працює в ізольованому iframe (sandbox без allow-same-origin):
+// навіть підмінений скрипт не дістане вхід у Firebase і дані сайту — лише отримане фото.
+function loadBgr(){
+  if(BGR)return BGR;
+  BGR=new Promise((ok,no)=>{
+    const f=document.createElement("iframe");f.sandbox="allow-scripts";f.src="bgr.html";f.style.display="none";f.title="bgr";
+    const t=setTimeout(()=>{removeEventListener("message",h);f.remove();BGR=null;no(new Error("Модуль видалення фону не завантажився"))},30000);
+    const h=e=>{if(e.source===f.contentWindow&&e.data&&e.data.ready){clearTimeout(t);removeEventListener("message",h);ok(f)}};
+    addEventListener("message",h);document.body.appendChild(f);
+  });
+  return BGR;
+}
+async function bgRemove(blob){
+  const f=await loadBgr(),id=Math.random().toString(36).slice(2);
+  return new Promise((ok,no)=>{
+    const h=e=>{if(e.source!==f.contentWindow||!e.data||e.data.id!==id)return;removeEventListener("message",h);
+      if(e.data.png instanceof Blob)ok(e.data.png);else no(new Error(String(e.data.err||"Не вдалося прибрати фон").slice(0,200)))};
+    addEventListener("message",h);f.contentWindow.postMessage({id,blob},"*");
+  });
+}
 async function toCanvas(src,max){
   const bmp=await createImageBitmap(src),k=Math.min(1,max/Math.max(bmp.width,bmp.height));
   const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
   c.getContext("2d",{willReadFrequently:true}).drawImage(bmp,0,0,c.width,c.height);return c;
 }
 async function cutout(file){
-  const lib=await loadBgr();
   const pre=await new Promise(ok=>toCanvas(file,1600).then(c=>c.toBlob(ok,"image/jpeg",.92)));
-  const png=await lib.removeBackground(pre,{model:"isnet_quint8",output:{format:"image/png"}});
+  const png=await bgRemove(pre);
   const c=await toCanvas(png,4000),x=c.getContext("2d",{willReadFrequently:true}),W=c.width,H=c.height,N=W*H;
   const id=x.getImageData(0,0,W,H),px=id.data;
   // 1) чистимо напівпрозорі «плями» фону
@@ -1074,16 +1102,17 @@ document.addEventListener("click",async e=>{
     if(pr){const l=num(val("f12")),rs=num(val("f13")),cd=val("f14");if(l>0)o.load=l;else delete o.load;if(rs>0)o.res=rs;else delete o.res;if(cd){o.cdate=cd;if(!old||old.cdate!==cd){o.cnt0=o.cnt}}else{delete o.cdate;delete o.cnt0}}
     if(!o.model)return alert("Вкажіть модель");
     if(o.tag&&S.devices.some(x=>x.id!==id&&(x.tag||"").toLowerCase()===o.tag.toLowerCase()))return alert("Пристрій з таким інвентарним номером уже є");
-    const nid=id||newId();
-    await setDoc(doc(fdb,"devices",nid),o);
+    const nid=id||newId(),evs=[];
+    if(!old)evs.push(["edit","Пристрій додано",{resp:o.resp}]);
+    else{
+      const ch=Object.keys({...old,...o}).filter(k=>k!=="id"&&k!=="ev"&&String(old[k]??"")!==String(o[k]??""));
+      if(!ch.length)return d.close();
+      if(old.status!==o.status)evs.push(["status","Статус: "+old.status+" → "+o.status,{resp:o.resp}]);
+      if(ch.some(k=>k!=="status"))evs.push(["edit","Дані змінено",{resp:o.resp}]);
+    }
+    await saveDevice(nid,o,evs,false);
     log(old?"Редагування":"Новий пристрій",dname(o)+(o.tag?" ("+o.tag+")":""));
     if(pr&&o.cnt>0&&(!old||num(old.cnt)!==o.cnt))recCounter(nid,o.cnt,today());
-    if(!old)await addEvent(nid,"edit","Пристрій додано",{resp:o.resp});
-    else{
-      if(old.status!==o.status)await addEvent(nid,"status","Статус: "+old.status+" → "+o.status,{resp:o.resp});
-      const keys=["tag","model","sn","loc","resp","ip","cart","cnt","note"];
-      if(keys.some(k=>String(old[k]??"")!==String(o[k]??"")))await addEvent(nid,"edit","Дані змінено",{resp:o.resp});
-    }
     d.close();if(!old)location.hash="#/d/"+nid;
   }
   else if(a==="co"&&dev)formCheckout(dev);
@@ -1092,43 +1121,40 @@ document.addEventListener("click",async e=>{
     const kind=val("c1"),target=val("c2").slice(0,80),date=val("c3")||today(),cm=val("c4");
     if(!target)return alert("Вкажіть, кому або куди видається пристрій");
     const upd=kind==="person"?{status:"в роботі",resp:target}:{status:"в роботі",loc:target,resp:""};
-    await patchDevice(id,upd);
+    await patchDevice(id,upd,[["checkout",(kind==="person"?"Видано співробітнику: ":"Переміщено в кабінет: ")+target+(cm?". "+cm:""),{date,resp:upd.resp??""}]]);
     log("Видача",dname(dev)+" → "+target);
-    await addEvent(id,"checkout",(kind==="person"?"Видано співробітнику: ":"Переміщено в кабінет: ")+target+(cm?". "+cm:""),{date,resp:upd.resp??""});
     d.close();
   }
   else if(a==="ci"&&dev)formCheckin(dev);
   else if(a==="saveci"&&dev){
     if(dev.status!=="в роботі")return alert("Прийняти можна лише пристрій зі статусом «в роботі».");
     const date=val("i1")||today(),cm=val("i2"),from=dev.resp||dev.loc||"—";
-    await patchDevice(id,{status:"на складі",resp:""});
+    await patchDevice(id,{status:"на складі",resp:""},[["checkin","Прийнято від: "+from+(cm?". "+cm:""),{date,resp:dev.resp}]]);
     log("Прийом",dname(dev)+" ← "+from);
-    await addEvent(id,"checkin","Прийнято від: "+from+(cm?". "+cm:""),{date,resp:dev.resp});
     d.close();
   }
   else if(a==="st"&&dev)formStatus(dev);
   else if(a==="savest"&&dev){
     const ns=val("t1"),cm=val("t2");if(!ns)return;
     const upd={status:ns};if(ns==="на складі")upd.resp="";
-    await patchDevice(id,upd);
+    await patchDevice(id,upd,[["status","Статус: "+dev.status+" → "+ns+(cm?". "+cm:""),{resp:dev.resp}]]);
     log("Статус",dname(dev)+": "+dev.status+" → "+ns);
-    await addEvent(id,"status","Статус: "+dev.status+" → "+ns+(cm?". "+cm:""),{resp:dev.resp});
     d.close();
   }
   else if(a==="wk"&&dev)formWork(dev);
   else if(a==="savewk"&&dev){
     const sub=val("w1"),date=val("w2")||today(),cost=Math.min(999999,Math.max(0,num(val("w3")))),tx=val("w4").slice(0,200),cnt=num(val("w5"));
-    await addEvent(id,"work",sub+(tx?": "+tx:""),{sub,date,cost,resp:dev.resp});
-    const cart=sub==="Заміна картриджа"||sub==="Заправка";
-    if(dev.kind==="printer"){const u={};if(cnt>0)u.cnt=cnt;if(cart){u.cdate=date;u.cnt0=cnt>0?cnt:num(dev.cnt)}if(Object.keys(u).length)await patchDevice(id,u);if(cnt>0)recCounter(id,cnt,date)}
+    const cart=sub==="Заміна картриджа"||sub==="Заправка",u={},wev=["work",sub+(tx?": "+tx:""),{sub,date,cost,resp:dev.resp}];
+    if(dev.kind==="printer"){if(cnt>0)u.cnt=cnt;if(cart){u.cdate=date;u.cnt0=cnt>0?cnt:num(dev.cnt)}}
+    if(Object.keys(u).length)await patchDevice(id,u,[wev]);else await addEvent(id,...wev);
+    if(dev.kind==="printer"&&cnt>0)recCounter(id,cnt,date);
     if(sub==="Профілактика (ТО)"&&S.maint.some(m=>m.id===id))await patchMaint(id,{last:date});
     log("Робота",dname(dev)+": "+sub+(cost?" · "+uah(cost):""));
     d.close();
   }
   else if(a==="inv"&&dev){
-    await patchDevice(id,{lastInv:new Date().toISOString()});
+    await patchDevice(id,{lastInv:new Date().toISOString()},[["inventory","Звірено з наявністю",{resp:dev.resp}]]);
     log("Звірка",dname(dev));
-    await addEvent(id,"inventory","Звірено з наявністю",{resp:dev.resp});
   }
   else if(a==="lab"&&dev)previewLabel(id);
   else if(a==="labprint"&&dev){d.close();printLabels([id])}
@@ -1167,7 +1193,7 @@ document.addEventListener("click",async e=>{
     if(!confirm("Імпортувати: принтерів — "+nd.length+", матеріалів — "+ns.length+"?"))return;
     b.disabled=true;const ts=Date.now();
     try{
-      for(const [i,x] of nd.entries()){const {id:sid,...o}=x;await setDoc(doc(fdb,"devices",sid),{...o,lastInv:"",ts:ts+i})}
+      for(const [i,x] of nd.entries()){const {id:sid,...o}=x;await saveDevice(sid,{...o,lastInv:"",ts:ts+i},[["edit","Пристрій додано (імпорт початкових даних)",{resp:o.resp||""}]],false)}
       for(const [i,x] of ns.entries()){const {id:sid,...o}=x;await setDoc(doc(fdb,"stock",sid),{...o,ts:ts+i})}
       log("Імпорт","принтерів "+nd.length+", матеріалів "+ns.length);alert("Готово. Імпортовано: принтерів — "+nd.length+", матеріалів — "+ns.length+".");
     }finally{b.disabled=false}
@@ -1362,8 +1388,7 @@ function inventoryPage(){
 async function markScanned(d,manual){
   if(!isAdmin()||!S.inv)return {ok:false,msg:"Сесія інвентаризації не розпочата"};
   if(invDone(d))return {ok:false,msg:"Вже відмічено: "+dname(d)};
-  await patchDevice(d.id,{lastInv:new Date().toISOString()});
-  await addEvent(d.id,"inventory","Звірено під час інвентаризації"+(manual?" (вручну)":""),{resp:d.resp});
+  await patchDevice(d.id,{lastInv:new Date().toISOString()},[["inventory","Звірено під час інвентаризації"+(manual?" (вручну)":""),{resp:d.resp}]]);
   const left=invScope().filter(x=>x.id!==d.id&&!invDone(x)).length;
   return {ok:true,msg:"✔ "+dname(d)+" — лишилось "+left};
 }
@@ -1373,9 +1398,7 @@ const SC={mode:"open",stream:null,timer:0,det:null,last:"",lastT:0,busy:false,us
 const SC_TITLE={open:"Сканування QR",out:"Швидка видача / прийом",inv:"Інвентаризація"};
 function loadJsQR(){
   if(window.jsQR)return Promise.resolve();
-  const urls=["https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js","https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"];
-  const tryOne=i=>new Promise((ok,no)=>{if(i>=urls.length)return no(new Error("jsQR"));const s=document.createElement("script");s.src=urls[i];s.onload=ok;s.onerror=()=>tryOne(i+1).then(ok,no);document.head.appendChild(s)});
-  return tryOne(0);
+  return new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/jsQR-1.4.0.js";s.integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx";s.onload=ok;s.onerror=()=>no(new Error("jsQR"));document.head.appendChild(s)});
 }
 function scMsg(t,cls){const e=$("#scs");if(e){e.textContent=t;e.className="scs "+(cls||"")}}
 async function openScanner(mode){
@@ -1536,7 +1559,7 @@ document.addEventListener("click",async e=>{
       if(!isAdmin())return;
       const d=dv(id),c=Math.max(0,Math.round(num(val("n1")))),dt=val("n2")||today();
       if(!d||!c)return alert("Вкажіть показник лічильника");
-      await recCounter(id,c,dt);await patchDevice(id,{cnt:c});dg.close();return;
+      await recCounter(id,c,dt);await patchDevice(id,{cnt:c},[["edit","Лічильник: "+c+" стор.",{date:dt,resp:d.resp}]]);dg.close();return;
     }
     if(a==="usernew"){if(!ME.sup)return;formNewUser();return}
     if(a==="gen"){const i=$("#u3");if(i)i.value=genPw();return}

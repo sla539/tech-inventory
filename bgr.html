@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>bgr</title></head><body>
+<!-- Ізольований модуль видалення фону. Завантажується з index.html в iframe sandbox="allow-scripts"
+     (без allow-same-origin), тому не має доступу до входу в Firebase, бази й localStorage сайту. -->
+<script type="module">
+let lib=null;
+addEventListener("message",async e=>{
+  if(e.source!==parent||!e.data||!(e.data.blob instanceof Blob))return;
+  const id=e.data.id;
+  try{
+    lib=lib||await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
+    const png=await lib.removeBackground(e.data.blob,{model:"isnet_quint8",output:{format:"image/png"}});
+    parent.postMessage({id,png},"*");
+  }catch(x){parent.postMessage({id,err:String((x&&x.message)||x)},"*")}
+});
+parent.postMessage({ready:true},"*");
+</script>
+</body></html>
