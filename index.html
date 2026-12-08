@@ -6,7 +6,7 @@
 <title>Облік техніки</title>
 <meta name="theme-color" content="#111827">
 <script>if(window.top!==window.self)document.documentElement.style.display="none"</script>
-<script src="vendor/qrcode-1.0.0.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"></script>
+<script src="vendor/qrcode-1.0.0.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -183,9 +183,12 @@ details.card summary{cursor:pointer}
 <dialog id="dg"></dialog>
 <dialog id="scd"></dialog>
 <script type="module">
-import {initializeApp,deleteApp} from "./vendor/firebase-10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,setDoc,addDoc,deleteDoc,writeBatch,onSnapshot,getDoc,query,where,orderBy,limit} from "./vendor/firebase-10.12.2/firebase-firestore.js";
-import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,onAuthStateChanged,signOut} from "./vendor/firebase-10.12.2/firebase-auth.js";
+// Firebase береться з vendor/ (у репозиторії). Якщо сторінку відкрито подвійним кліком як файл (file://),
+// браузер не дозволяє модулі з диска — тоді, лише для такого локального перегляду, беремо ту саму версію з gstatic.
+const FB=location.protocol==="file:"?"https://www.gstatic.com/firebasejs/10.12.2/":"./vendor/firebase-10.12.2/";
+const {initializeApp,deleteApp}=await import(FB+"firebase-app.js");
+const {getFirestore,collection,doc,setDoc,addDoc,deleteDoc,writeBatch,onSnapshot,getDoc,query,where,orderBy,limit}=await import(FB+"firebase-firestore.js");
+const {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,onAuthStateChanged,signOut}=await import(FB+"firebase-auth.js");
 
 /* ============ НАЛАШТУВАННЯ: заповніть значення (див. інструкцію) ============ */
 // Налаштування сайту. Заповніть значення за інструкцією (кроки 5 і 6).
@@ -696,7 +699,7 @@ function saveDevice(id,data,evs,merge){
 const patchDevice=(id,upd,evs)=>saveDevice(id,upd,evs,true);
 const fail=e=>alert("Помилка: "+(e&&(e.code||e.message)||e));
 // Правила бази приймають лише записи з точним часом (±5 хв). Перевіряємо годинник пристрою за часом сервера сайту.
-fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(r=>{const t=Date.parse(r.headers.get("date")||"");if(!t)return;
+if(location.protocol.startsWith("http"))fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(r=>{const t=Date.parse(r.headers.get("date")||"");if(!t)return;
   const m=Math.round((Date.now()-t)/60000);if(Math.abs(m)>=4)alert("Годинник цього пристрою "+(m>0?"поспішає":"відстає")+" приблизно на "+Math.abs(m)+" хв. Збереження змін не працюватиме — увімкніть автоматичне налаштування часу.")}).catch(()=>{});
 
 /* ---------- файли пристрою ---------- */
@@ -1398,7 +1401,7 @@ const SC={mode:"open",stream:null,timer:0,det:null,last:"",lastT:0,busy:false,us
 const SC_TITLE={open:"Сканування QR",out:"Швидка видача / прийом",inv:"Інвентаризація"};
 function loadJsQR(){
   if(window.jsQR)return Promise.resolve();
-  return new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/jsQR-1.4.0.js";s.integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx";s.onload=ok;s.onerror=()=>no(new Error("jsQR"));document.head.appendChild(s)});
+  return new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/jsQR-1.4.0.js";s.onload=ok;s.onerror=()=>no(new Error("jsQR"));document.head.appendChild(s)});
 }
 function scMsg(t,cls){const e=$("#scs");if(e){e.textContent=t;e.className="scs "+(cls||"")}}
 async function openScanner(mode){
