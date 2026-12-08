@@ -677,6 +677,7 @@ const statusTag=s=>`<span class="tag ${s==="в роботі"?"o":s==="в рем�
 const canView=()=>!!ME&&["viewer","tech","admin"].includes(ME.role);
 const canEdit=()=>!!ME&&["tech","admin"].includes(ME.role);
 const isAdmin=()=>!!ME&&ME.role==="admin";
+const isSup=()=>!!ME&&!!ME.sup;
 const route=()=>{const p=location.hash.replace(/^#\/?/,"").split("/");return{page:p[0]||"dash",id:p[1]||""}};
 const fld=(l,id,v="",t="text",x="")=>`<label for=${id}>${l}</label><input id=${id} type=${t} value="${esc(v)}" ${x}>`;
 const sel=(l,id,opts,v,x="")=>`<label for=${id}>${l}</label><select id=${id} ${x}>${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===v?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
@@ -927,7 +928,7 @@ function devPage(id){
   const K=KINDS[d.kind],evs=S.events.filter(e=>e.did===id).sort((a,b)=>b.ts-a.ts),works=evs.filter(e=>e.type==="work");
   const crumb=`<a href="#/${K.route}">${K.many}</a> <span>›</span> <b>${esc(dname(d))}</b>`;
   const ce=canEdit(),assigned=d.status==="в роботі",avail=d.status==="на складі";
-  const acts=ce?`<div class=row style="margin:10px 0">${avail?`<button class=p data-a=co data-id="${esc(id)}">Видати</button>`:""}${assigned?`<button class=p data-a=ci data-id="${esc(id)}">Прийняти</button>`:""}<button data-a=st data-id="${esc(id)}">Змінити статус</button><button data-a=wk data-id="${esc(id)}">＋ Робота</button><button data-a=inv data-id="${esc(id)}">✔ Звірити</button><button data-a=lab data-id="${esc(id)}">QR-етикетка</button><button data-a=rqnew data-id="${esc(id)}">⚠ Заявка</button><button data-a=edit data-id="${esc(id)}">✎ Редагувати</button>${isAdmin()?`<button class=d data-a=del data-id="${esc(id)}">Видалити</button>`:""}</div>`:"";
+  const acts=ce?`<div class=row style="margin:10px 0">${avail?`<button class=p data-a=co data-id="${esc(id)}">Видати</button>`:""}${assigned?`<button class=p data-a=ci data-id="${esc(id)}">Прийняти</button>`:""}<button data-a=st data-id="${esc(id)}">Змінити статус</button><button data-a=wk data-id="${esc(id)}">＋ Робота</button><button data-a=inv data-id="${esc(id)}">✔ Звірити</button><button data-a=lab data-id="${esc(id)}">QR-етикетка</button><button data-a=rqnew data-id="${esc(id)}">⚠ Заявка</button><button data-a=edit data-id="${esc(id)}">✎ Редагувати</button>${isSup()?`<button class=d data-a=del data-id="${esc(id)}">Видалити</button>`:""}</div>`:"";
   const rqb=`<div class=row style="margin:10px 0"><button data-a=rqnew data-id="${esc(id)}">⚠ Повідомити про несправність</button></div>`;
   const tabs=[["info","Інформація"],["hist","Історія ("+evs.length+")"],["works","Роботи ("+works.length+")"],["files","Файли ("+S.files.length+")"]];
   if(isAdmin()&&d.kind==="printer")tabs.push(["cnt","Лічильник"]);
@@ -944,7 +945,7 @@ function devPage(id){
     body=counterTab(d);
   }else{
     const fs=[...S.files].sort((a,b)=>b.ts-a.ts);
-    body=`<div class=card>${ce?`<label style="display:inline-block;border:1px solid var(--bd);padding:9px 13px;border-radius:8px;cursor:pointer;color:var(--tx);font-size:14px;margin:0 0 12px">📎 Додати фото або PDF<input id=fu type=file accept="image/*,application/pdf" hidden></label>`:""}<div class=files>${fs.length?fs.map(f=>safeData(f.data)?`<div class=fi>${f.data.startsWith("data:image/")?`<a href="${f.data}" download="${esc(f.name)}"><img src="${f.data}" alt="${esc(f.name)}"></a>`:`<a href="${f.data}" download="${esc(f.name)}" style="font-size:28px">📄</a>`}<div>${esc(f.name)}</div><div class=mu>${esc(author(f))}</div>${ce?`<button class=d data-a=delf data-id="${esc(f.id)}" style="min-height:30px;padding:4px 8px;margin-top:6px">Видалити</button>`:""}</div>`:"").join(""):"<p class=mu>Файлів немає</p>"}</div><p class=mu style="margin-top:10px">Файли зберігаються в базі: до ~0,9 МБ кожен. Фото стискаються автоматично.</p></div>`;
+    body=`<div class=card>${ce?`<label style="display:inline-block;border:1px solid var(--bd);padding:9px 13px;border-radius:8px;cursor:pointer;color:var(--tx);font-size:14px;margin:0 0 12px">📎 Додати фото або PDF<input id=fu type=file accept="image/*,application/pdf" hidden></label>`:""}<div class=files>${fs.length?fs.map(f=>safeData(f.data)?`<div class=fi>${f.data.startsWith("data:image/")?`<a href="${f.data}" download="${esc(f.name)}"><img src="${f.data}" alt="${esc(f.name)}"></a>`:`<a href="${f.data}" download="${esc(f.name)}" style="font-size:28px">📄</a>`}<div>${esc(f.name)}</div><div class=mu>${esc(author(f))}</div>${isAdmin()?`<button class=d data-a=delf data-id="${esc(f.id)}" style="min-height:30px;padding:4px 8px;margin-top:6px">Видалити</button>`:""}</div>`:"").join(""):"<p class=mu>Файлів немає</p>"}</div><p class=mu style="margin-top:10px">Файли зберігаються в базі: до ~0,9 МБ кожен. Фото стискаються автоматично.</p></div>`;
   }
   return ph(esc(dname(d)),K.icon,esc(d.tag?"№ "+d.tag:""),crumb)+acts+(ce?"":rqb)+`<div class=tabs>${tabs.map(t=>`<button data-tab=${t[0]} class="${TAB===t[0]?"on":""}">${t[1]}</button>`).join("")}</div>`+body;
 }
@@ -989,9 +990,9 @@ function labels(){
 }
 function usersPage(){
   const l=[...S.users].sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1)||a.email.localeCompare(b.email));
-  const main=u=>u.id===ADMIN_UID,self=u=>u.id===ME.uid;
+  const main=u=>u.id===ADMIN_UID,self=u=>u.id===ME.uid,lock=u=>main(u)||self(u)||(!ME.sup&&u.role==="admin");
   return ph("Користувачі","👤","Схвалення доступу й ролі: перегляд, технік, адмін")+(ME.sup?`<div class=row style="margin-bottom:10px"><button class=p data-a=usernew>＋ Створити обліковий запис</button></div>`:"")+
-  `<div class=card><div class=ch><table>${l.map(u=>`<tr><td>${esc(u.name)}<div class=mu>${esc(u.email)}</div></td><td>${main(u)||self(u)?`<span class=tag>${ROLES[u.role]||u.role}</span>`:`<select data-ur="${esc(u.id)}">${Object.entries(ROLES).map(([k,v])=>`<option value=${k} ${u.role===k?"selected":""}>${v}</option>`).join("")}</select>`}</td><td>${u.active?'<span class="tag o">активний</span>':'<span class="tag e">вимкнений</span>'}</td><td>${main(u)||self(u)?"":`<button data-a=tgl data-id="${esc(u.id)}">${u.active?"⏸ Вимкнути":"▶ Увімкнути"}</button>${ME.sup?`<button data-a=pwr data-id="${esc(u.id)}" title="Надіслати лист для зміни пароля">✉ Пароль</button>`:""}`}</td></tr>`).join("")}</table></div></div><p class=mu>Нові користувачі реєструються самі й отримують статус «очікує». Призначте їм роль, щоб відкрити доступ.</p>`;
+  `<div class=card><div class=ch><table>${l.map(u=>`<tr><td>${esc(u.name)}<div class=mu>${esc(u.email)}</div></td><td>${lock(u)?`<span class=tag>${ROLES[u.role]||u.role}</span>`:`<select data-ur="${esc(u.id)}">${Object.entries(ROLES).filter(([k])=>ME.sup||k!=="admin").map(([k,v])=>`<option value=${k} ${u.role===k?"selected":""}>${v}</option>`).join("")}</select>`}</td><td>${u.active?'<span class="tag o">активний</span>':'<span class="tag e">вимкнений</span>'}</td><td>${lock(u)?"":`<button data-a=tgl data-id="${esc(u.id)}">${u.active?"⏸ Вимкнути":"▶ Увімкнути"}</button>${ME.sup?`<button data-a=pwr data-id="${esc(u.id)}" title="Надіслати лист для зміни пароля">✉ Пароль</button>`:""}`}</td></tr>`).join("")}</table></div></div><p class=mu>Нові користувачі реєструються самі й отримують статус «очікує». Призначте їм роль, щоб відкрити доступ.${ME.sup?"":" Роль «адмін» надає й знімає лише головний адміністратор."}</p>`;
 }
 function authHtml(){
   const box=h=>`<div class="card auth"><div style="text-align:center;font-weight:700;font-size:18px;margin-bottom:6px">${esc(SITE_NAME)}</div>${h}</div>`;
@@ -1099,9 +1100,10 @@ document.addEventListener("click",async e=>{
     try{await deleteDoc(doc(fdb,"models",modelKey(dv0.model)));log("Фото моделі: видалення",dv0.model)}catch(x){fail(x)}return}
   if(a==="expd"||a==="exps"||a==="expw"){if(!canView())return;a==="expd"?exportDevices(b.dataset.k):a==="exps"?exportStock():exportWorks();return}
   /* усе нижче потребує прав */
-  const needEdit=["adds","edits","saves","stp","stm","add","savedev","co","ci","st","wk","inv","lab","edit","saveco","saveci","savest","savewk","delf","lball","lbnone","lbprint","labprint"];
+  const needEdit=["adds","edits","saves","stp","stm","add","savedev","co","ci","st","wk","inv","lab","edit","saveco","saveci","savest","savewk","lball","lbnone","lbprint","labprint"];
   if(needEdit.includes(a)&&!canEdit())return alert("Ця дія доступна лише техніку або адміністратору.");
-  if(["del","tgl","dels","imp"].includes(a)&&!isAdmin())return alert("Ця дія доступна лише адміністратору.");
+  if(["tgl","dels","imp","delf"].includes(a)&&!isAdmin())return alert("Ця дія доступна лише адміністратору.");
+  if(a==="del"&&!isSup())return alert("Видалити пристрій може лише головний адміністратор.");
   const dev=id?dv(id):null;
   try{
   if(a==="add")formDev({kind:b.dataset.k});
@@ -1215,7 +1217,7 @@ document.addEventListener("click",async e=>{
     await sendPasswordResetEmail(auth,u.email);log("Пароль: лист скидання",u.email);
     alert("Лист надіслано на "+u.email+". Користувач сам задасть новий пароль за посиланням у листі (перевірте також «Спам»).");
   }
-  else if(a==="tgl"){const u=S.users.find(x=>x.id===id);if(u&&id!==ADMIN_UID&&id!==ME.uid){await setDoc(doc(fdb,"users",id),{active:!u.active},{merge:true});log("Користувач: "+(u.active?"вимкнено":"увімкнено"),u.email)}}
+  else if(a==="tgl"){const u=S.users.find(x=>x.id===id);if(u&&id!==ADMIN_UID&&id!==ME.uid&&(ME.sup||u.role!=="admin")){await setDoc(doc(fdb,"users",id),{active:!u.active},{merge:true});log("Користувач: "+(u.active?"вимкнено":"увімкнено"),u.email)}}
   }catch(x){fail(x)}
 });
 document.addEventListener("change",async e=>{
@@ -1224,7 +1226,8 @@ document.addEventListener("change",async e=>{
   if(t.dataset.r){R[t.dataset.r]=t.value;render();return}
   if(t.dataset.lb){t.checked?LB.add(t.dataset.lb):LB.delete(t.dataset.lb);render();return}
   if(t.dataset.ur&&isAdmin()){
-    if(t.dataset.ur===ADMIN_UID||t.dataset.ur===ME.uid){render();return}
+    const u1=S.users.find(x=>x.id===t.dataset.ur);
+    if(t.dataset.ur===ADMIN_UID||t.dataset.ur===ME.uid||!ROLES[t.value]||(!ME.sup&&(t.value==="admin"||(u1&&u1.role==="admin")))){render();return}
     try{const u0=S.users.find(x=>x.id===t.dataset.ur);await setDoc(doc(fdb,"users",t.dataset.ur),{role:t.value},{merge:true});log("Користувач: роль",(u0?u0.email:t.dataset.ur)+" → "+(ROLES[t.value]||t.value))}catch(x){fail(x)}return}
   if(t.id==="mfu"&&t.files[0]&&canEdit()){const d=dv(t.dataset.id),f=t.files[0];t.value="";if(d)await modelPhotoPick(f,d);return}
   if(t.id==="fu"&&t.files[0]&&canEdit()){const id=route().id;await uploadFile(t.files[0],id);t.value=""}
@@ -1350,7 +1353,7 @@ function requestsPage(){
   return ph("Заявки","⚠️","Повідомлення про несправності")+
   `<div class=row style="margin-bottom:10px"><button class=p data-a=rqnew>＋ Нова заявка</button></div>
   <div class=chips>${chips.map(c=>`<button data-rf="${c[0]}" class="${RQF===c[0]?"on":""}">${c[1]} <span>${cnt(c[0])}</span></button>`).join("")}</div>
-  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${esc(author(r))} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isAdmin()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
+  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${esc(author(r))} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isSup()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
 }
 function formRequest(did){
   const ds=[...S.devices].sort((a,b)=>(a.kind+a.model).localeCompare(b.kind+b.model,"uk"));
@@ -1524,7 +1527,7 @@ document.addEventListener("click",async e=>{
       await setDoc(doc(fdb,"requests",id),{note:t.slice(0,300),upd:Date.now()},{merge:true});return;
     }
     if(a==="rqdel"){
-      if(!isAdmin())return;
+      if(!isSup())return;
       if(confirm("Видалити заявку?")){await deleteDoc(doc(fdb,"requests",id));log("Заявка: видалення",id)}return;
     }
     if(a==="invstart"){

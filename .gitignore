@@ -2,3 +2,6 @@
 CLAUDE.local.md
 *.local.html
 .claude/settings.local.json
+
+# службові документи (містять відкриті ризики безпеки) — не публікувати
+/private/

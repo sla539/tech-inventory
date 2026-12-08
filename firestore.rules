@@ -56,12 +56,19 @@ service cloud.firestore {
             && request.resource.data.email is string && request.resource.data.email.size() <= 120
             && request.resource.data.name is string && request.resource.data.name.size() <= 60;
 
-      // адмін змінює лише ім'я, роль і активність інших
-      allow update: if isAdmin() && uid != mainUid()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','role','active']);
+      // адмін змінює лише ім'я, роль і активність інших (не себе); роль — лише зі списку.
+      // Надати чи зняти роль «адмін», вимкнути чи змінити адміна — лише головний адмін.
+      allow update: if isAdmin() && uid != mainUid() && uid != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','role','active'])
+            && request.resource.data.role in ['pending','viewer','tech','admin']
+            && request.resource.data.active is bool
+            && request.resource.data.name is string && request.resource.data.name.size() <= 60
+            && (isSuper() || (resource.data.role != 'admin' && request.resource.data.role != 'admin'));
 
-      // адмін видаляє інших; головний адмін може видалити лише свій старий профіль (якщо він ще лишився)
-      allow delete: if (isAdmin() && uid != mainUid()) || (isSuper() && request.auth.uid == uid);
+      // адмін видаляє інших (крім адмінів — їх лише головний адмін);
+      // головний адмін може видалити свій старий профіль (якщо він ще лишився)
+      allow delete: if (isAdmin() && uid != mainUid() && uid != request.auth.uid && (isSuper() || resource.data.role != 'admin'))
+            || (isSuper() && request.auth.uid == uid);
     }
 
     // ---------- пристрої ----------
@@ -106,7 +113,8 @@ service cloud.firestore {
             && (request.resource.data.status == resource.data.status || evType() in ['status', 'checkout', 'checkin'])
             // позначка «звірено» ставиться лише з подією звірки
             && (request.resource.data.lastInv == resource.data.lastInv || request.resource.data.lastInv == '' || evType() == 'inventory');
-      allow delete: if isAdmin();
+      // видалення пристрою стирає його історію, тому — лише головний адмін
+      allow delete: if isSuper();
     }
 
     // ---------- історія: видачі, статуси, роботи, звірки ----------
@@ -128,7 +136,8 @@ service cloud.firestore {
       allow read: if canView();
       allow create: if canEdit() && validEvent();
       allow update: if false;
-      allow delete: if isAdmin();
+      // історію видаляє лише головний адмін
+      allow delete: if isSuper();
     }
 
     // ---------- склад: витратні матеріали ----------
@@ -163,7 +172,7 @@ service cloud.firestore {
       allow read: if canView();
       allow create: if canEdit() && validFile();
       allow update: if false;
-      allow delete: if canEdit();
+      allow delete: if isAdmin();
     }
 
     // ---------- фото моделей: одне на модель (id = нормалізована назва моделі) ----------
@@ -209,7 +218,7 @@ service cloud.firestore {
             && request.resource.data.status in ['нова', 'в роботі', 'виконано', 'відхилено']
             && request.resource.data.note is string && request.resource.data.note.size() <= 300
             && fresh(request.resource.data.upd);
-      allow delete: if isAdmin();
+      allow delete: if isSuper();
     }
 
     // ---------- журнал дій (читає лише адмін, змінювати не можна) ----------
@@ -237,7 +246,7 @@ service cloud.firestore {
             && (request.resource.data.by == request.auth.token.email || (isSuper() && request.resource.data.by == 'адміністратор'))
             && fresh(request.resource.data.ts);
       allow update: if false;
-      allow delete: if isAdmin();
+      allow delete: if isSuper();
     }
 
     // ---------- графік технічного обслуговування (лише адмін) ----------
