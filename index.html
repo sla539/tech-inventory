@@ -1617,6 +1617,12 @@ document.addEventListener("change",async e=>{
       const u={status:t.value,upd:Date.now()};
       await setDoc(doc(fdb,"requests",t.dataset.rs),u,{merge:true});
       log("Заявка: статус",(r?r.title:"")+" → "+t.value);
+      // виконана заявка автоматично стає записом «Робота» (потрапляє у звіти)
+      if(r&&t.value==="виконано"&&r.status!=="виконано"&&dv(r.did)){
+        const tx=("Заявка: "+r.title+(r.note?" — "+r.note:"")).slice(0,300);
+        if(!S.events.some(e=>e.type==="work"&&e.did===r.did&&e.date===today()&&e.text===tx))
+          await addEvent(r.did,"work",tx,{sub:"За заявкою"});
+      }
     }catch(x){fail(x)}
   }
   if(t.dataset.rx&&isAdmin()){
