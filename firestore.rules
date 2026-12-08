@@ -18,6 +18,13 @@ service cloud.firestore {
     function canEdit() { return isSuper() || (active() && me().role in ['tech', 'admin']); }
     function isAdmin() { return isSuper() || (active() && me().role == 'admin'); }
 
+    // Ім'я автора в записі (поле who) — лише власне ім'я з профілю; у головного адміна — «Головний адмін»
+    function myName(v) {
+      return v is string && v.size() <= 60
+        && ((isSuper() && v == 'Головний адмін') || (!isSuper() && v == me().name));
+    }
+    function whoOk(d) { return !('who' in d) || myName(d.who); }
+
     // Час запису (мілісекунди) має бути близьким до часу сервера (±5 хв),
     // щоб не можна було «закріпити» запис у майбутньому чи записати заднім числом.
     function fresh(t) {
@@ -26,8 +33,9 @@ service cloud.firestore {
 
     // ---------- користувачі ----------
     match /users/{uid} {
-      // користувач бачить себе; адміни бачать усіх, крім головного (його запису просто немає)
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // користувач бачить себе; усі з доступом бачать список колег (щоб показувати імена авторів).
+      // Головного адміна в списку немає (його запису просто немає). Змінювати список може лише адмін.
+      allow read: if signedIn() && (request.auth.uid == uid || canView());
 
       // самореєстрація: лише статус «очікує схвалення»
       // email має бути підтверджений, щоб ніхто не подав заявку від чужої адреси
@@ -105,7 +113,7 @@ service cloud.firestore {
     match /events/{id} {
       function validEvent() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['did','type','sub','date','text','cost','by','resp','ts'])
+        return d.keys().hasOnly(['did','type','sub','date','text','cost','by','who','resp','ts'])
           && d.did is string && d.did.size() > 0 && d.did.size() <= 40
           && d.type in ['checkout', 'checkin', 'status', 'inventory', 'work', 'edit']
           && d.sub is string && d.sub.size() <= 60
@@ -113,6 +121,7 @@ service cloud.firestore {
           && d.text is string && d.text.size() <= 300
           && d.cost is number && d.cost >= 0 && d.cost < 1000000
           && (d.by == request.auth.token.email || (isSuper() && d.by == 'адміністратор'))
+          && whoOk(d)
           && d.resp is string && d.resp.size() <= 80
           && fresh(d.ts);
       }
@@ -143,11 +152,12 @@ service cloud.firestore {
     match /files/{id} {
       function validFile() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['did','name','data','by','ts'])
+        return d.keys().hasOnly(['did','name','data','by','who','ts'])
           && d.did is string && d.did.size() <= 40
           && d.name is string && d.name.size() <= 120
           && d.data is string && d.data.size() <= 900000 && d.data[0:5] == 'data:'
           && (d.by == request.auth.token.email || (isSuper() && d.by == 'адміністратор'))
+          && whoOk(d)
           && fresh(d.ts);
       }
       allow read: if canView();
@@ -161,11 +171,12 @@ service cloud.firestore {
     match /models/{id} {
       function validModel() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['name','img','by','ts'])
+        return d.keys().hasOnly(['name','img','by','who','ts'])
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
           && d.img is string && d.img.size() <= 400000
           && (d.img[0:15] == 'data:image/webp' || d.img[0:14] == 'data:image/png')
           && (d.by == request.auth.token.email || (isSuper() && d.by == 'адміністратор'))
+          && whoOk(d)
           && fresh(d.ts);
       }
       allow read: if canView();
@@ -178,19 +189,23 @@ service cloud.firestore {
     match /requests/{id} {
       function validReq() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['did','title','text','status','note','by','ts','upd'])
+        return d.keys().hasOnly(['did','title','text','status','note','by','who','ts','upd'])
           && d.did is string && d.did.size() > 0 && d.did.size() <= 40
           && d.title is string && d.title.size() > 0 && d.title.size() <= 100
           && d.text is string && d.text.size() <= 500
           && d.status == 'нова'
           && d.note is string && d.note.size() <= 300
           && (d.by == request.auth.token.email || (isSuper() && d.by == 'адміністратор'))
+          && whoOk(d)
           && fresh(d.ts) && fresh(d.upd);
       }
       allow read: if canView();
       allow create: if canView() && validReq();
       allow update: if canEdit()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note','upd'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note','upd','exec'])
+            // виконавця змінює лише адмін (за замовчуванням на сайті — DEFAULT_EXEC)
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['exec'])
+                || (isAdmin() && request.resource.data.exec is string && request.resource.data.exec.size() > 0 && request.resource.data.exec.size() <= 60))
             && request.resource.data.status in ['нова', 'в роботі', 'виконано', 'відхилено']
             && request.resource.data.note is string && request.resource.data.note.size() <= 300
             && fresh(request.resource.data.upd);
@@ -201,7 +216,8 @@ service cloud.firestore {
     match /audit/{id} {
       allow read: if isAdmin();
       allow create: if canView()
-            && request.resource.data.keys().hasOnly(['act','text','by','ts'])
+            && request.resource.data.keys().hasOnly(['act','text','by','who','ts'])
+            && whoOk(request.resource.data)
             && request.resource.data.act is string && request.resource.data.act.size() <= 40
             && request.resource.data.text is string && request.resource.data.text.size() <= 300
             && (request.resource.data.by == request.auth.token.email || (isSuper() && request.resource.data.by == 'адміністратор'))
@@ -213,7 +229,8 @@ service cloud.firestore {
     match /counters/{id} {
       allow read: if isAdmin();
       allow create: if canEdit()
-            && request.resource.data.keys().hasOnly(['did','cnt','date','by','ts'])
+            && request.resource.data.keys().hasOnly(['did','cnt','date','by','who','ts'])
+            && whoOk(request.resource.data)
             && request.resource.data.did is string && request.resource.data.did.size() <= 40
             && request.resource.data.cnt is number && request.resource.data.cnt >= 0 && request.resource.data.cnt < 100000000
             && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')

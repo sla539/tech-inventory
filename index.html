@@ -210,6 +210,8 @@ const ADMIN_UID = "imnv01reA1anc22Nkxe36a4erdA3";
 const INV_DAYS = 365;
 
 const SITE_NAME = "Облік техніки";
+// виконавець заявок за замовчуванням (адмін може змінити в конкретній заявці)
+const DEFAULT_EXEC = "Липка Ярослав";
 
 // Підпис унизу етикетки, наприклад: "IT-підтримка: +380… | it@firma.ua". Порожньо = нижньої смуги не буде
 const LABEL_FOOTER = "";
@@ -684,9 +686,15 @@ const ph=(t,i,s,crumb)=>`<div class=ph><div class=bc><a href="#/">Головна
 
 /* ---------- запис у базу ---------- */
 const byName=()=>ME&&ME.sup?"адміністратор":auth.currentUser.email;
-const evData=(did,type,text,x={})=>{const d=dv(did);return {did,type,sub:String(x.sub||"").slice(0,60),date:x.date||today(),text:String(text).slice(0,300),cost:Math.min(999999,Math.max(0,num(x.cost))),by:byName(),resp:String(x.resp??(d?d.resp:"")).slice(0,80),ts:Date.now()}};
+// ім'я автора, що зберігається в записі (правила звіряють його з профілем користувача)
+const SUP_NAME="Головний адмін";
+const execOf=r=>(r&&r.exec)||DEFAULT_EXEC;
+const whoName=()=>ME&&ME.sup?SUP_NAME:String((ME&&ME.name)||"").slice(0,60);
+// показ автора: ім'я із запису; для старих записів — ім'я з профілю (бачить адмін) або пошта
+const author=x=>x?(x.who||((S.users.find(u=>u.email===x.by)||{}).name)||(x.by==="адміністратор"?SUP_NAME:x.by)||""):"";
+const evData=(did,type,text,x={})=>{const d=dv(did);return {did,type,sub:String(x.sub||"").slice(0,60),date:x.date||today(),text:String(text).slice(0,300),cost:Math.min(999999,Math.max(0,num(x.cost))),by:byName(),who:whoName(),resp:String(x.resp??(d?d.resp:"")).slice(0,80),ts:Date.now()}};
 const addEvent=(did,type,text,x={})=>addDoc(collection(fdb,"events"),evData(did,type,text,x));
-const log=(act,text)=>{try{addDoc(collection(fdb,"audit"),{act:String(act).slice(0,40),text:String(text).slice(0,300),by:byName(),ts:Date.now()}).catch(()=>{})}catch(e){}};
+const log=(act,text)=>{try{addDoc(collection(fdb,"audit"),{act:String(act).slice(0,40),text:String(text).slice(0,300),by:byName(),who:whoName(),ts:Date.now()}).catch(()=>{})}catch(e){}};
 // Пристрій змінюється лише разом із записом в історії (одним пакетом).
 // Поле ev = id першої події; правила Firestore перевіряють, що ця подія створюється в тому ж пакеті.
 // evs: [[тип, текст, {sub,date,cost,resp}], ...]; перша подія визначає «причину» зміни.
@@ -728,7 +736,7 @@ async function uploadFile(file,did){
   try{
     const data=await shrink(file);
     if(data.length>900000)return alert("Файл завеликий після стиснення");
-    await addDoc(collection(fdb,"files"),{did,name:file.name.slice(0,120),data,by:byName(),ts:Date.now()});
+    await addDoc(collection(fdb,"files"),{did,name:file.name.slice(0,120),data,by:byName(),who:whoName(),ts:Date.now()});
   }catch(e){fail(e)}
 }
 const safeData=s=>/^data:(image\/(jpeg|png|webp|gif)|application\/pdf);base64,[A-Za-z0-9+\/=]+$/.test(s||"");
@@ -849,7 +857,7 @@ function exportStock(){
 }
 function exportWorks(){
   const ws=worksInRange();
-  downloadCsv("roboty_"+R.from+"_"+R.to,[["Дата","Пристрій","Інвентарний №","Тип роботи","Опис","Відповідальний","Сума, грн","Хто вніс"],...ws.map(e=>{const d=dv(e.did);return [fmt(e.date),dname(d),d&&d.tag||"",e.sub||"",e.text,e.resp||"",num(e.cost),e.by]})]);
+  downloadCsv("roboty_"+R.from+"_"+R.to,[["Дата","Пристрій","Інвентарний №","Тип роботи","Опис","Відповідальний","Сума, грн","Хто вніс"],...ws.map(e=>{const d=dv(e.did);return [fmt(e.date),dname(d),d&&d.tag||"",e.sub||"",e.text,e.resp||"",num(e.cost),author(e)]})]);
 }
 
 /* ---------- етикетки з QR ---------- */
@@ -911,7 +919,7 @@ function listPage(kind){
   <div class=grid>${l.map(card).join("")||"<p class=mu>Нічого не знайдено</p>"}</div>`;
 }
 function evRow(e){
-  return `<div class=ev><div class=evd>${fmt(e.date)}</div><div><span class=tag>${esc(EV[e.type]||e.type)}</span> ${esc(e.text)}${e.cost?` · <b>${uah(e.cost)}</b>`:""}<div class=mu>${esc(e.by)}</div></div></div>`;
+  return `<div class=ev><div class=evd>${fmt(e.date)}</div><div><span class=tag>${esc(EV[e.type]||e.type)}</span> ${esc(e.text)}${e.cost?` · <b>${uah(e.cost)}</b>`:""}<div class=mu>${esc(author(e))}</div></div></div>`;
 }
 function devPage(id){
   const d=dv(id);
@@ -936,7 +944,7 @@ function devPage(id){
     body=counterTab(d);
   }else{
     const fs=[...S.files].sort((a,b)=>b.ts-a.ts);
-    body=`<div class=card>${ce?`<label style="display:inline-block;border:1px solid var(--bd);padding:9px 13px;border-radius:8px;cursor:pointer;color:var(--tx);font-size:14px;margin:0 0 12px">📎 Додати фото або PDF<input id=fu type=file accept="image/*,application/pdf" hidden></label>`:""}<div class=files>${fs.length?fs.map(f=>safeData(f.data)?`<div class=fi>${f.data.startsWith("data:image/")?`<a href="${f.data}" download="${esc(f.name)}"><img src="${f.data}" alt="${esc(f.name)}"></a>`:`<a href="${f.data}" download="${esc(f.name)}" style="font-size:28px">📄</a>`}<div>${esc(f.name)}</div><div class=mu>${esc(f.by)}</div>${ce?`<button class=d data-a=delf data-id="${esc(f.id)}" style="min-height:30px;padding:4px 8px;margin-top:6px">Видалити</button>`:""}</div>`:"").join(""):"<p class=mu>Файлів немає</p>"}</div><p class=mu style="margin-top:10px">Файли зберігаються в базі: до ~0,9 МБ кожен. Фото стискаються автоматично.</p></div>`;
+    body=`<div class=card>${ce?`<label style="display:inline-block;border:1px solid var(--bd);padding:9px 13px;border-radius:8px;cursor:pointer;color:var(--tx);font-size:14px;margin:0 0 12px">📎 Додати фото або PDF<input id=fu type=file accept="image/*,application/pdf" hidden></label>`:""}<div class=files>${fs.length?fs.map(f=>safeData(f.data)?`<div class=fi>${f.data.startsWith("data:image/")?`<a href="${f.data}" download="${esc(f.name)}"><img src="${f.data}" alt="${esc(f.name)}"></a>`:`<a href="${f.data}" download="${esc(f.name)}" style="font-size:28px">📄</a>`}<div>${esc(f.name)}</div><div class=mu>${esc(author(f))}</div>${ce?`<button class=d data-a=delf data-id="${esc(f.id)}" style="min-height:30px;padding:4px 8px;margin-top:6px">Видалити</button>`:""}</div>`:"").join(""):"<p class=mu>Файлів немає</p>"}</div><p class=mu style="margin-top:10px">Файли зберігаються в базі: до ~0,9 МБ кожен. Фото стискаються автоматично.</p></div>`;
   }
   return ph(esc(dname(d)),K.icon,esc(d.tag?"№ "+d.tag:""),crumb)+acts+(ce?"":rqb)+`<div class=tabs>${tabs.map(t=>`<button data-tab=${t[0]} class="${TAB===t[0]?"on":""}">${t[1]}</button>`).join("")}</div>`+body;
 }
@@ -1083,7 +1091,7 @@ document.addEventListener("click",async e=>{
     const exists=S.models.some(m=>m.id===PEND.key);
     if(exists&&!isAdmin())return alert("Замінити фото може лише адміністратор.");
     b.disabled=true;
-    try{await setDoc(doc(fdb,"models",PEND.key),{name:PEND.name,img:PEND.img,by:byName(),ts:Date.now()});log(exists?"Фото моделі: заміна":"Фото моделі",PEND.name);PEND=null;d.close()}
+    try{await setDoc(doc(fdb,"models",PEND.key),{name:PEND.name,img:PEND.img,by:byName(),who:whoName(),ts:Date.now()});log(exists?"Фото моделі: заміна":"Фото моделі",PEND.name);PEND=null;d.close()}
     catch(x){b.disabled=false;fail(x)}return}
   if(a==="mphdel"){
     if(!isAdmin())return;const dv0=dv(id);if(!dv0)return;
@@ -1241,7 +1249,7 @@ function start(){
     onSnapshot(collection(fdb,"maint"),sn=>{S.maint=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
     onSnapshot(doc(fdb,"inv","session"),sn=>{S.inv=sn.exists()?sn.data():null;render()},()=>{});
   }
-  if(isAdmin())onSnapshot(collection(fdb,"users"),sn=>{S.users=sn.docs.map(d=>({...d.data(),id:d.id})).filter(u=>u.id!==ADMIN_UID);render()},()=>{});
+  if(canView())onSnapshot(collection(fdb,"users"),sn=>{S.users=sn.docs.map(d=>({...d.data(),id:d.id})).filter(u=>u.id!==ADMIN_UID);render()},()=>{});
 }
 
 
@@ -1292,7 +1300,7 @@ function compatCard(d){
 
 /* ---------- лічильник (історія, лише адмін) ---------- */
 async function recCounter(did,cnt,date){
-  try{await addDoc(collection(fdb,"counters"),{did,cnt:num(cnt),date:date||today(),by:byName(),ts:Date.now()})}catch(e){}
+  try{await addDoc(collection(fdb,"counters"),{did,cnt:num(cnt),date:date||today(),by:byName(),who:whoName(),ts:Date.now()})}catch(e){}
 }
 function counterTab(d){
   const l=S.counters.filter(c=>c.did===d.id).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
@@ -1306,7 +1314,7 @@ function counterTab(d){
     const days=daysBetween(l[0].date,l[l.length-1].date);
     if(days>=7)rate=Math.round((l[l.length-1].cnt-l[0].cnt)/days*30);
   }
-  const rows=[...l].reverse().map((c,i,arr)=>{const prev=arr[i+1];return `<tr><td>${fmt(c.date)}</td><td><b>${c.cnt}</b></td><td class=mu>${prev?"+"+(c.cnt-prev.cnt):""}</td><td class=mu>${esc(c.by)}</td></tr>`}).join("");
+  const rows=[...l].reverse().map((c,i,arr)=>{const prev=arr[i+1];return `<tr><td>${fmt(c.date)}</td><td><b>${c.cnt}</b></td><td class=mu>${prev?"+"+(c.cnt-prev.cnt):""}</td><td class=mu>${esc(author(c))}</td></tr>`}).join("");
   return `<div class=card><div class=row style="margin-bottom:8px"><button class=p data-a=cntadd data-id="${esc(d.id)}">＋ Записати лічильник</button></div>${rate?`<p class=mu>Фактичне навантаження за записами: <b>≈ ${rate} стор./міс.</b>${loadOf(d)?` (у картці вказано ${loadOf(d)})`:""}</p>`:""}${chart||'<p class=mu>Для графіка потрібно щонайменше 2 записи. Записи додаються автоматично при зміні лічильника в картці чи в роботі, або кнопкою вище.</p>'}${l.length?`<div class=ch><table><tr><th>Дата</th><th>Стор.</th><th>Приріст</th><th>Хто</th></tr>${rows}</table></div>`:""}</div>`;
 }
 
@@ -1325,9 +1333,14 @@ function costAnalytics(ws,sum){
 function devReqs(id){
   const l=S.requests.filter(r=>r.did===id&&(r.status==="нова"||r.status==="в роботі"));
   if(!l.length)return "";
-  return `<div class=card style="border-color:var(--wr)"><b>Відкриті заявки (${l.length})</b>${l.map(r=>`<div class=ev><div class=evd>${dtime(r.ts).slice(0,10)}</div><div><span class="tag w">${esc(r.status)}</span> ${esc(r.title)}<div class=mu>${esc(r.by)}</div></div></div>`).join("")}</div>`;
+  return `<div class=card style="border-color:var(--wr)"><b>Відкриті заявки (${l.length})</b>${l.map(r=>`<div class=ev><div class=evd>${dtime(r.ts).slice(0,10)}</div><div><span class="tag w">${esc(r.status)}</span> ${esc(r.title)}<div class=mu>${esc(author(r))}${" · виконавець: "+esc(execOf(r))}</div></div></div>`).join("")}</div>`;
 }
 const rqTag=s=>`<span class="tag ${s==="нова"?"e":s==="в роботі"?"w":s==="виконано"?"o":"g"}">${esc(s)}</span>`;
+// список можливих виконавців (для адміна): виконавець за замовчуванням, техніки, адміни, головний адмін
+function execOpts(cur){
+  const names=[...new Set([DEFAULT_EXEC,SUP_NAME,...S.users.filter(u=>u.active&&(u.role==="tech"||u.role==="admin")).map(u=>u.name||u.email),...(cur?[cur]:[])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"uk"));
+  return names.map(n=>`<option value="${esc(n)}" ${n===cur?"selected":""}>${esc(n)}</option>`).join("");
+}
 function requestsPage(){
   const all=[...S.requests].sort((a,b)=>b.ts-a.ts);
   const cnt=k=>k==="all"?all.length:k==="open"?all.filter(r=>r.status==="нова"||r.status==="в роботі").length:all.filter(r=>r.status===k).length;
@@ -1337,7 +1350,7 @@ function requestsPage(){
   return ph("Заявки","⚠️","Повідомлення про несправності")+
   `<div class=row style="margin-bottom:10px"><button class=p data-a=rqnew>＋ Нова заявка</button></div>
   <div class=chips>${chips.map(c=>`<button data-rf="${c[0]}" class="${RQF===c[0]?"on":""}">${c[1]} <span>${cnt(c[0])}</span></button>`).join("")}</div>
-  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>${esc(r.by)} · ${dtime(r.ts)}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isAdmin()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
+  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${esc(author(r))} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isAdmin()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
 }
 function formRequest(did){
   const ds=[...S.devices].sort((a,b)=>(a.kind+a.model).localeCompare(b.kind+b.model,"uk"));
@@ -1367,10 +1380,10 @@ function formMaint(id){
 
 /* ---------- журнал дій (адмін) ---------- */
 function journalPage(){
-  const q=F.q.toLowerCase(),l=S.audit.filter(a=>!q||[a.act,a.text,a.by].join(" ").toLowerCase().includes(q));
+  const q=F.q.toLowerCase(),l=S.audit.filter(a=>!q||[a.act,a.text,a.by,author(a)].join(" ").toLowerCase().includes(q));
   return ph("Журнал","📜","Хто і що робив на сайті (останні 300 дій, бачать лише адміни)")+
   `<div class=card><label>Пошук</label><input id=q placeholder="Дія, пристрій, користувач…" value="${esc(F.q)}"></div>
-  <div class=card><div class=ch><table><tr><th>Час</th><th>Хто</th><th>Дія</th><th>Деталі</th></tr>${l.map(a=>`<tr><td style="white-space:nowrap">${dtime(a.ts)}</td><td>${esc(a.by)}</td><td><span class=tag>${esc(a.act)}</span></td><td>${esc(a.text)}</td></tr>`).join("")||"<tr><td class=mu colspan=4>Записів немає</td></tr>"}</table></div></div>`;
+  <div class=card><div class=ch><table><tr><th>Час</th><th>Хто</th><th>Дія</th><th>Деталі</th></tr>${l.map(a=>`<tr><td style="white-space:nowrap">${dtime(a.ts)}</td><td>${esc(author(a))}</td><td><span class=tag>${esc(a.act)}</span></td><td>${esc(a.text)}</td></tr>`).join("")||"<tr><td class=mu colspan=4>Записів немає</td></tr>"}</table></div></div>`;
 }
 
 /* ---------- інвентаризація (адмін) ---------- */
@@ -1501,7 +1514,7 @@ document.addEventListener("click",async e=>{
       if(!did)return alert("Оберіть пристрій");
       if(!title)return alert("Опишіть коротко, що сталося");
       const d0=dv(did);
-      await addDoc(collection(fdb,"requests"),{did,title,text,status:"нова",note:"",by:byName(),ts:Date.now(),upd:Date.now()});
+      await addDoc(collection(fdb,"requests"),{did,title,text,status:"нова",note:"",by:byName(),who:whoName(),ts:Date.now(),upd:Date.now()});
       log("Заявка",dname(d0)+": "+title);dg.close();location.hash="#/requests";return;
     }
     if(a==="rqnote"){
@@ -1598,8 +1611,16 @@ document.addEventListener("change",async e=>{
   if(t.dataset.rs&&canEdit()){
     try{
       const r=S.requests.find(x=>x.id===t.dataset.rs);
-      await setDoc(doc(fdb,"requests",t.dataset.rs),{status:t.value,upd:Date.now()},{merge:true});
+      const u={status:t.value,upd:Date.now()};
+      await setDoc(doc(fdb,"requests",t.dataset.rs),u,{merge:true});
       log("Заявка: статус",(r?r.title:"")+" → "+t.value);
+    }catch(x){fail(x)}
+  }
+  if(t.dataset.rx&&isAdmin()){
+    try{
+      const r=S.requests.find(x=>x.id===t.dataset.rx);
+      await setDoc(doc(fdb,"requests",t.dataset.rx),{exec:t.value.slice(0,60),upd:Date.now()},{merge:true});
+      log("Заявка: виконавець",(r?r.title:"")+" → "+t.value);
     }catch(x){fail(x)}
   }
 });
