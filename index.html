@@ -165,6 +165,28 @@ details.card summary{cursor:pointer}
 .chs .cv{fill:var(--tx);font-size:11px;font-weight:600}
 .ctip{position:absolute;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:260px;z-index:5}
 .ctip.on{opacity:1;transform:none}.ctip b{display:block;font-size:14px;margin:2px 0 4px}.ctip div:not(.mu){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(max-width:980px){.rpg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rpc{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18);display:flex;flex-direction:column;gap:9px;min-width:0}
+.rpc.hi{background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 22%,var(--card)) 0%,color-mix(in srgb,var(--ac) 9%,var(--card)) 55%,color-mix(in srgb,#E879A6 18%,var(--card)) 100%);border-color:color-mix(in srgb,var(--ac) 28%,var(--bd))}
+.rpt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);font-weight:500;min-width:0}
+.rpt i{font-style:normal;flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--bg);font-size:13px;color:var(--tx)}
+.rpc.hi .rpt i{background:color-mix(in srgb,var(--card) 65%,transparent)}
+.rpv{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpsw{position:relative;margin-right:4px}.rpsp{width:100%;height:40px;display:block;overflow:visible}.rpsd{position:absolute;right:-4px;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--tx);box-shadow:0 0 0 2px var(--card)}
+.rpsl{fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rpsa{fill:var(--ac);opacity:.1}
+.rps{font-size:12px;color:var(--mu)}
+.rpb{height:6px;border-radius:99px;background:var(--bg);overflow:hidden;margin:6px 0 4px}.rpb span{display:block;height:100%;border-radius:99px;background:var(--ac);transition:width .4s ease}
+.rg{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(250px,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:980px){.rg{grid-template-columns:1fr}}
+.rg>.card{margin:0;border-radius:18px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
+.rch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.rch b{font-size:16px}.rcl{margin-left:auto}
+.rfl{margin-left:auto;color:var(--mu);text-decoration:none;font-size:16px}.rfl:hover{color:var(--ac)}
+.rst{display:flex;gap:30px;flex-wrap:wrap;margin:14px 0 2px}.rst div{display:flex;flex-direction:column}.rst b{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}.rst div+div b{font-size:20px;font-weight:600;padding-top:6px}.rst span{font-size:12px;color:var(--mu)}
+.rfo{margin:10px 0 4px;font-size:14px}.rfo b{font-size:15px}
+.rfr{margin-top:16px}.rfh{display:flex;justify-content:space-between;align-items:center;font-size:14px}.rfh i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px}
+@media(max-width:420px){.rpg{gap:8px}.rpc{padding:12px;border-radius:14px}.rpv{font-size:22px}.rst{gap:18px}}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
  body{background:#fff!important;padding:0!important}
@@ -963,13 +985,49 @@ function worksInRange(){
   if(!R.from)R.from=daysAgo(30);if(!R.to)R.to=today();
   return S.events.filter(e=>e.type==="work"&&e.date>=R.from&&e.date<=R.to&&(!R.kind||(dv(e.did)||{}).kind===R.kind)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
 }
+const addD=(d,k)=>new Date(new Date(d+"T00:00:00Z").getTime()+k*864e5).toISOString().slice(0,10);
+const plDays=v=>v%10===1&&v%100!==11?"день":v%10>=2&&v%10<=4&&(v%100<10||v%100>=20)?"дні":"днів";
+// групує денні значення в ≤12 відрізків для міні-графіка
+const bk=(n,f)=>{const B=Math.max(2,Math.min(n,12)),o=Array(B).fill(0);for(let i=0;i<n;i++)o[Math.min(B-1,Math.floor(i*B/n))]+=f(i);return o};
+function spark(v){
+  const W=200,H=40,mx=Math.max(1,...v),p=v.map((x,i)=>[i*W/(v.length-1),H-4-(H-12)*x/mx]);
+  const f=x=>x.toFixed(1),d=p.map((q,i)=>{if(!i)return `M${f(q[0])},${f(q[1])}`;const a=p[i-2]||p[i-1],b=p[i-1],e=p[i+1]||q;
+    return `C${f(b[0]+(q[0]-a[0])/6)},${f(Math.min(H-4,b[1]+(q[1]-a[1])/6))} ${f(q[0]-(e[0]-b[0])/6)},${f(Math.min(H-4,q[1]-(e[1]-b[1])/6))} ${f(q[0])},${f(q[1])}`}).join(" "),l=p[p.length-1];
+  return `<div class=rpsw aria-hidden=true><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio=none class=rpsp><path d="${d} L${W},${H} L0,${H} Z" class=rpsa /><path d="${d}" class=rpsl vector-effect=non-scaling-stroke /></svg><i class=rpsd style="top:${f(l[1]/H*100)}%"></i></div>`;
+}
 function reports(){
-  const ws=worksInRange();
+  const ws=worksInRange();let n=Math.round((new Date(R.to+"T00:00:00Z")-new Date(R.from+"T00:00:00Z"))/864e5)+1;if(!(n>0)||n>800)n=1;
+  const kOk=d=>!R.kind||(d||{}).kind===R.kind,inR=(k,a,b)=>k>=a&&k<=b;
   const sum=ws.reduce((a,e)=>a+num(e.cost),0),hasCost=ws.some(e=>num(e.cost)>0);
   const nDev=new Set(ws.map(e=>e.did)).size;
+  const park=S.devices.filter(d=>kOk(d)&&d.status!=="списано"&&d.status!=="втрачено").length,pp=park?Math.min(100,Math.round(nDev/park*100)):0;
+  const rq=S.requests.filter(r=>kOk(dv(r.did))),rd=r=>ymd(new Date(r.upd||r.ts)),rc=r=>ymd(new Date(r.ts));
+  const st=(s,a,b)=>rq.filter(r=>r.status===s&&inR(rd(r),a,b));
+  const done=st("виконано",R.from,R.to),rej=st("відхилено",R.from,R.to);
+  const nNew=rq.filter(r=>r.status==="нова").length,nWork=rq.filter(r=>r.status==="в роботі").length,open=nNew+nWork;
+  const created=rq.filter(r=>inR(rc(r),R.from,R.to)).length;
+  const mW={},m$={},mD={};ws.forEach(e=>{mW[e.date]=(mW[e.date]||0)+1;m$[e.date]=(m$[e.date]||0)+num(e.cost)});done.forEach(r=>{const k=rd(r);mD[k]=(mD[k]||0)+1});
+  const sp=m=>spark(bk(n,i=>m[addD(R.from,i)]||0));
+  const days=Object.keys(mW).length,best=Object.entries(mW).sort((a,b)=>b[1]-a[1]||b[0].localeCompare(a[0]))[0];
+  const pw=(Math.round(ws.length/n*70)/10).toLocaleString("uk-UA"),td=today();
+  const rpc=(ic,t,v,x,sub,hi)=>`<div class="rpc${hi?" hi":""}"><div class=rpt><i>${ic}</i>${t}</div><div class=rpv>${v}</div>${x}<div class=rps>${sub}</div></div>`;
+  const fr=[["Нові",nNew,"var(--er)"],["В роботі",nWork,"var(--wr)"],["Виконано за період",done.length,"var(--ok)"],["Відхилено за період",rej.length,"var(--mu)"]],fm=Math.max(1,...fr.map(x=>x[1]));
   return ph("Звіти","📈","Роботи та витрати за період")+
   `<div class="card row noprint"><div>${fld("Від","r1",R.from,"date","data-r=from")}</div><div>${fld("До","r2",R.to,"date","data-r=to")}</div><div>${sel("Тип","r3",[["","Усі"],["printer","Принтери"],["laptop","Ноутбуки"]],R.kind,"data-r=kind")}</div><button data-a=print>🖨 Друк</button><button data-a=expw>⬇ Excel (CSV)</button></div>
-  <div class=card><div class=rk><div><span class=mu>Робіт</span><b>${ws.length}</b></div><div><span class=mu>Пристроїв</span><b>${nDev}</b></div><div><span class=mu>Витрати</span><b>${uah(sum)}</b></div></div>${timeChart(ws)}</div>
+  <div class=rpg>
+  ${rpc("🛠","Роботи",ws.length,sp(mW),`${days} ${plDays(days)} з роботами`,1)}
+  ${rpc("🖨","Пристроїв обслужено",nDev,`<div class=rpb><span style="width:${pp}%"></span></div>`,`з ${park} у парку · ${pp}%`)}
+  ${rpc("₴","Витрати",uah(sum),sp(m$),ws.length&&hasCost?`у середньому ${uah(sum/ws.length)} на роботу`:"витрати не вказано")}
+  ${rpc("✓","Заявок виконано",done.length,sp(mD),`створено: ${created} · відкритих: ${open}`)}
+  </div>
+  <div class=rg>
+  <div class=card><div class=rch><b>Роботи по днях</b><span class=mu>${fmt(R.from).slice(0,5)} – ${fmt(R.to).slice(0,5)}</span>${inR(td,R.from,R.to)?`<span class="mu rcl"><i class=ctdl></i>сьогодні</span>`:""}</div>
+  <div class=rst><div><b>${ws.length}</b><span>за період</span></div><div><b>${pw}</b><span>у середньому за тиждень</span></div><div><b>${best?best[1]:0}</b><span>${best?"найбільше: "+fmt(best[0]):"найбільше за день"}</span></div></div>
+  ${timeChart(ws)}</div>
+  <div class="card rf"><div class=rch><b>Заявки</b><span class=mu>зараз</span><a href="#/requests" class=rfl title="Відкрити заявки">↗</a></div>
+  <div class=rfo><b>${open}</b> відкритих</div>
+  ${fr.map(x=>`<div class=rfr><div class=rfh><span><i style="background:${x[2]}"></i>${x[0]}</span><b>${x[1]}</b></div><div class=rpb><span style="width:${Math.round(x[1]/fm*100)}%;background:${x[2]}"></span></div></div>`).join("")}
+  </div></div>
   <div class=card><b>Усі роботи</b><div class=ch><table><tr><th>Дата</th><th>Пристрій</th><th>Робота</th><th>Виконав</th>${hasCost?"<th>Сума</th>":""}</tr>${ws.map(e=>`<tr><td>${fmt(e.date)}</td><td><a href="#/d/${esc(e.did)}">${esc(dname(dv(e.did)))}</a></td><td>${esc(e.text)}</td><td class=mu>${esc(author(e))}</td>${hasCost?`<td>${e.cost?uah(e.cost):""}</td>`:""}</tr>`).join("")||`<tr><td class=mu colspan=5>Немає робіт за цей період</td></tr>`}</table></div></div>`;
 }
 /* ---------- графік робіт по днях (SVG, без бібліотек) ---------- */
@@ -994,8 +1052,7 @@ function timeChart(ws){
   const bars=cnt.map((v,i)=>{const cx=L+cw*(i+.5),k=key(i),h=v?Math.max(4,ih*v/top):0;
     const tip=`${fmt(k)}, ${WD[day(i).getUTCDay()]}|${v} ${v===1?"робота":v>1&&v<5?"роботи":"робіт"}|${(by[k]||[]).slice(0,3).map(e=>dname(dv(e.did))+" — "+e.text).join("|")}${v>3?"|ще "+(v-3)+"…":""}`;
     return `<g class=cb data-tp="${esc(tip)}"><rect x=${L+cw*i} y=${T} width=${cw} height=${ih} class=chit />${v?`<rect x=${(cx-bw/2).toFixed(1)} y=${(y(0)-h).toFixed(1)} width=${bw.toFixed(1)} height=${h.toFixed(1)} rx=${Math.min(4,bw/2).toFixed(1)} class="cbar${k===td?" ctd":""}" />${n<=62&&!mob||n<=20?`<text x=${cx} y=${(y(0)-h-5).toFixed(1)} text-anchor=middle class=cv>${v}</text>`:""}`:""}${k===td?`<circle cx=${cx} cy=${y(0)+5} r=2.5 class=ctdd />`:""}</g>`}).join("");
-  const best=cnt.reduce((a,v,i)=>v>cnt[a]?i:a,0),days=cnt.filter(Boolean).length;
-  return `<div class=chh><span>Роботи по днях</span><span class=mu>${days?`днів з роботами: <b>${days}</b> · найбільше ${fmt(key(best))}: <b>${cnt[best]}</b>`:"робіт за період немає"}${R.from<=td&&td<=R.to?` · <i class=ctdl></i>сьогодні`:""}</span></div><div class=chw><svg viewBox="0 0 ${W} ${H}" class=chs role=img aria-label="Стовпчиковий графік робіт по днях за період"><defs><linearGradient id=cgr x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="var(--ac)" /><stop offset=1 stop-color="var(--ac)" stop-opacity=".55" /></linearGradient></defs>${marks}${grid}${bars}${xl}</svg><div class=ctip></div></div>`;
+  return `<div class=chw><svg viewBox="0 0 ${W} ${H}" class=chs role=img aria-label="Стовпчиковий графік робіт по днях за період"><defs><linearGradient id=cgr x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="var(--ac)" /><stop offset=1 stop-color="var(--ac)" stop-opacity=".55" /></linearGradient></defs>${marks}${grid}${bars}${xl}</svg><div class=ctip></div></div>`;
 }
 // підказка над стовпцем графіка
 document.addEventListener("mouseover",e=>{
