@@ -157,13 +157,15 @@ dialog::backdrop{background:rgba(10,11,16,.55)}
 details.card summary{cursor:pointer}
 @page{margin:8mm}
 .rk{display:flex;gap:34px;flex-wrap:wrap}.rk div{display:flex;flex-direction:column}.rk .mu{font-size:13px}.rk b{font-size:24px}
-.chs{width:100%;height:auto;display:block}.chs .cg{stroke:var(--bd);stroke-width:1}.chs .ct,.dn .ct{fill:var(--mu);font-size:11px}
-.chs .cl{fill:none;stroke:var(--ac);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.chs .ca{fill:var(--ac);opacity:.12}
-.chs .cd{fill:var(--ac);stroke:var(--card);stroke-width:2;opacity:0}.chs .hp:hover .cd{opacity:1}.dn .dv1{fill:var(--tx);font-size:26px;font-weight:600}
-.dn{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:8px}.lg{flex:1;min-width:160px;display:grid;gap:6px}
-.lgi{display:grid;grid-template-columns:12px 1fr auto 40px;gap:8px;align-items:center;font-size:14px}.lgi i{width:12px;height:12px;border-radius:3px}.lgi .mu{text-align:right;font-size:12px}
-.dbs{display:grid;gap:9px;margin-top:10px}.db{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 28px;gap:10px;align-items:center;color:var(--tx);text-decoration:none;font-size:14px}
-.db span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.db div{height:10px;background:var(--bg);border-radius:5px}.db i{display:block;height:10px;background:var(--ac);border-radius:5px}.db b{text-align:right}.db:hover span{text-decoration:underline}
+.chh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin:16px 0 6px;font-weight:600}.chh .mu{font-weight:400;font-size:13px}
+.chw{position:relative}.chs{width:100%;height:auto;display:block;overflow:visible}.chs .cg{stroke:var(--bd);stroke-width:1;stroke-dasharray:3 4}.chs .c0{stroke-dasharray:none}
+.chs .ct{fill:var(--mu);font-size:11px}.chs .cmn{fill:var(--tx);font-size:12px;font-weight:600}.chs .cm{stroke:var(--bd);stroke-width:1}.chs .cwk{fill:var(--tx);opacity:.035}
+.chs .chit{fill:transparent}.chs .cb:hover .chit{fill:var(--ac);opacity:.08}.chs .cbar{fill:url(#cgr);transition:opacity .15s}.chs .cb:hover .cbar{opacity:.8}.chs .ctd{fill:var(--ok)}.chs .ctdd{fill:var(--ok)}
+.ctdl{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--ok);margin-right:4px;vertical-align:-1px}
+.chs .cv{fill:var(--tx);font-size:11px;font-weight:600}
+.ctip{position:absolute;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:260px;z-index:5}
+.ctip.on{opacity:1;transform:none}.ctip b{display:block;font-size:14px;margin:2px 0 4px}.ctip div:not(.mu){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media print{.chs .chit,.ctip{display:none}}
 @media print{
  body{background:#fff!important;padding:0!important}
  #side,.noprint,dialog{display:none!important}
@@ -958,7 +960,7 @@ function devPage(id){
   return ph(esc(dname(d)),K.icon,esc(d.tag?"№ "+d.tag:""),crumb)+acts+(ce?"":rqb)+`<div class=tabs>${tabs.map(t=>`<button data-tab=${t[0]} class="${TAB===t[0]?"on":""}">${t[1]}</button>`).join("")}</div>`+body;
 }
 function worksInRange(){
-  if(!R.from)R.from=daysAgo(90);if(!R.to)R.to=today();
+  if(!R.from)R.from=daysAgo(30);if(!R.to)R.to=today();
   return S.events.filter(e=>e.type==="work"&&e.date>=R.from&&e.date<=R.to&&(!R.kind||(dv(e.did)||{}).kind===R.kind)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
 }
 function reports(){
@@ -968,45 +970,44 @@ function reports(){
   return ph("Звіти","📈","Роботи та витрати за період")+
   `<div class="card row noprint"><div>${fld("Від","r1",R.from,"date","data-r=from")}</div><div>${fld("До","r2",R.to,"date","data-r=to")}</div><div>${sel("Тип","r3",[["","Усі"],["printer","Принтери"],["laptop","Ноутбуки"]],R.kind,"data-r=kind")}</div><button data-a=print>🖨 Друк</button><button data-a=expw>⬇ Excel (CSV)</button></div>
   <div class=card><div class=rk><div><span class=mu>Робіт</span><b>${ws.length}</b></div><div><span class=mu>Пристроїв</span><b>${nDev}</b></div><div><span class=mu>Витрати</span><b>${uah(sum)}</b></div></div>${timeChart(ws)}</div>
-  <div class=grid2><div class=card><b>Типи робіт</b>${typeDonut(ws)}</div><div class=card><b>Роботи за пристроями</b>${devBars(ws)}</div></div>
   <div class=card><b>Усі роботи</b><div class=ch><table><tr><th>Дата</th><th>Пристрій</th><th>Робота</th><th>Виконав</th>${hasCost?"<th>Сума</th>":""}</tr>${ws.map(e=>`<tr><td>${fmt(e.date)}</td><td><a href="#/d/${esc(e.did)}">${esc(dname(dv(e.did)))}</a></td><td>${esc(e.text)}</td><td class=mu>${esc(author(e))}</td>${hasCost?`<td>${e.cost?uah(e.cost):""}</td>`:""}</tr>`).join("")||`<tr><td class=mu colspan=5>Немає робіт за цей період</td></tr>`}</table></div></div>`;
 }
-/* ---------- графіки звітів (SVG, без бібліотек) ---------- */
-const CH_COL=["#3B6FE8","#F47230","#00B894","#F2A600","#EE7FAC","#6A4CE2"],CH_OTHER="#9CA3AF";
-// роботи по днях (або по тижнях, якщо період довший за 45 днів)
+/* ---------- графік робіт по днях (SVG, без бібліотек) ---------- */
+const MON=["січень","лютий","березень","квітень","травень","червень","липень","серпень","вересень","жовтень","листопад","грудень"];
+const WD=["нд","пн","вт","ср","чт","пт","сб"];
 function timeChart(ws){
-  const d0=new Date(R.from+"T00:00:00Z"),d1=new Date(R.to+"T00:00:00Z"),days=Math.round((d1-d0)/864e5)+1;
-  if(!(days>0))return "";
-  const step=days>45?7:1,n=Math.ceil(days/step),cnt=Array(n).fill(0);
-  ws.forEach(e=>{const i=Math.floor((new Date(e.date+"T00:00:00Z")-d0)/864e5/step);if(i>=0&&i<n)cnt[i]++});
-  const lab=i=>{const t=new Date(d0.getTime()+i*step*864e5);return String(t.getUTCDate()).padStart(2,"0")+"."+String(t.getUTCMonth()+1).padStart(2,"0")};
-  const W=innerWidth<640?380:700,H=innerWidth<640?200:180,L=28,B=22,T=10,mx=Math.max(2,...cnt),top=Math.ceil(mx/2)*2;
-  const x=i=>L+(n===1?(W-L)/2:i*(W-L-6)/(n-1)),y=v=>T+(H-T-B)*(1-v/top);
-  const pts=cnt.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1));
-  const grid=[0,top/2,top].map(v=>`<line x1=${L} x2=${W} y1=${y(v)} y2=${y(v)} class=cg /><text x=${L-6} y=${y(v)+4} text-anchor=end class=ct>${v}</text>`).join("");
-  const ticks=n<=1?[0]:W<500?[0,Math.round((n-1)/2),n-1]:[0,Math.round((n-1)/4),Math.round((n-1)/2),Math.round(3*(n-1)/4),n-1];
-  const xl=[...new Set(ticks)].map(i=>`<text x=${x(i)} y=${H-4} text-anchor=${n>1&&i===0?"start":n>1&&i===n-1?"end":"middle"} class=ct>${lab(i)}</text>`).join("");
-  const hit=cnt.map((v,i)=>{const w=(W-L)/n;return `<g class=hp><rect x=${x(i)-w/2} y=${T} width=${w} height=${H-T-B} fill=transparent /><circle cx=${x(i)} cy=${y(v)} r=4 class=cd /><title>${lab(i)}${step>1?" (тиждень)":""}: ${v} роб.</title></g>`}).join("");
-  return `<div class=mu style="margin:12px 0 4px;font-size:13px">Роботи ${step>1?"по тижнях":"по днях"}</div><svg viewBox="0 0 ${W} ${H}" class=chs role=img aria-label="Графік робіт ${step>1?"по тижнях":"по днях"} за період">${grid}<polygon points="${x(0)},${y(0)} ${pts.join(" ")} ${x(n-1)},${y(0)}" class=ca /><polyline points="${pts.join(" ")}" class=cl />${xl}${hit}</svg>`;
+  const d0=new Date(R.from+"T00:00:00Z"),d1=new Date(R.to+"T00:00:00Z"),n=Math.round((d1-d0)/864e5)+1;
+  if(!(n>0)||n>800)return "";
+  const day=i=>new Date(d0.getTime()+i*864e5),key=i=>day(i).toISOString().slice(0,10);
+  const by={};ws.forEach(e=>{(by[e.date]=by[e.date]||[]).push(e)});
+  const cnt=Array.from({length:n},(_,i)=>(by[key(i)]||[]).length);
+  const mob=innerWidth<640,W=mob?380:760,H=mob?210:230,L=26,R0=6,T=26,B=24,ih=H-T-B;
+  const mx=Math.max(3,...cnt),top=Math.ceil(mx/2)*2,cw=(W-L-R0)/n,bw=Math.max(2,Math.min(26,cw*.7));
+  const y=v=>T+ih*(1-v/top),td=today();
+  const grid=[0,top/2,top].filter((v,i,a)=>Number.isInteger(v)&&a.indexOf(v)===i).map(v=>`<line x1=${L} x2=${W-R0} y1=${y(v)} y2=${y(v)} class="cg${v?"":" c0"}" /><text x=${L-7} y=${y(v)+4} text-anchor=end class=ct>${v}</text>`).join("");
+  let marks="",xl="";const every=n<=14?1:n<=31?(mob?7:3):(mob?14:7);
+  for(let i=0;i<n;i++){
+    const t=day(i),cx=L+cw*(i+.5);
+    if(t.getUTCDate()===1||i===0)marks+=`${i?`<line x1=${L+cw*i} x2=${L+cw*i} y1=${T-14} y2=${T+ih} class=cm />`:""}<text x=${L+cw*i+(i?5:0)} y=${T-14} class=cmn>${MON[t.getUTCMonth()]}</text>`;
+    if(i%every===0&&i<n-Math.ceil(every/2)||i===n-1)xl+=`<text x=${cx} y=${H-6} text-anchor=middle class=ct>${t.getUTCDate()}</text>`;
+  }
+  const bars=cnt.map((v,i)=>{const cx=L+cw*(i+.5),k=key(i),h=v?Math.max(4,ih*v/top):0;
+    const tip=`${fmt(k)}, ${WD[day(i).getUTCDay()]}|${v} ${v===1?"робота":v>1&&v<5?"роботи":"робіт"}|${(by[k]||[]).slice(0,3).map(e=>dname(dv(e.did))+" — "+e.text).join("|")}${v>3?"|ще "+(v-3)+"…":""}`;
+    return `<g class=cb data-tp="${esc(tip)}"><rect x=${L+cw*i} y=${T} width=${cw} height=${ih} class=chit />${v?`<rect x=${(cx-bw/2).toFixed(1)} y=${(y(0)-h).toFixed(1)} width=${bw.toFixed(1)} height=${h.toFixed(1)} rx=${Math.min(4,bw/2).toFixed(1)} class="cbar${k===td?" ctd":""}" />${n<=62&&!mob||n<=20?`<text x=${cx} y=${(y(0)-h-5).toFixed(1)} text-anchor=middle class=cv>${v}</text>`:""}`:""}${k===td?`<circle cx=${cx} cy=${y(0)+5} r=2.5 class=ctdd />`:""}</g>`}).join("");
+  const best=cnt.reduce((a,v,i)=>v>cnt[a]?i:a,0),days=cnt.filter(Boolean).length;
+  return `<div class=chh><span>Роботи по днях</span><span class=mu>${days?`днів з роботами: <b>${days}</b> · найбільше ${fmt(key(best))}: <b>${cnt[best]}</b>`:"робіт за період немає"}${R.from<=td&&td<=R.to?` · <i class=ctdl></i>сьогодні`:""}</span></div><div class=chw><svg viewBox="0 0 ${W} ${H}" class=chs role=img aria-label="Стовпчиковий графік робіт по днях за період"><defs><linearGradient id=cgr x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="var(--ac)" /><stop offset=1 stop-color="var(--ac)" stop-opacity=".55" /></linearGradient></defs>${marks}${grid}${bars}${xl}</svg><div class=ctip></div></div>`;
 }
-// кільце: типи робіт (до 6 + «Інше»)
-function typeDonut(ws){
-  if(!ws.length)return "<p class=mu>Немає даних</p>";
-  const m={};ws.forEach(e=>{const k=(e.sub||"Інше").trim()||"Інше";m[k]=(m[k]||0)+1});
-  let l=Object.entries(m).sort((a,b)=>b[1]-a[1]);
-  if(l.length>6){const rest=l.slice(5).reduce((a,x)=>a+x[1],0);l=[...l.slice(0,5),["Інше",rest]]}
-  const tot=ws.length,r=52,C=2*Math.PI*r;let off=0;
-  const arcs=l.map(([k,v],i)=>{const len=C*v/tot,col=k==="Інше"?CH_OTHER:CH_COL[i%6];const g=l.length>1?Math.min(2,len/3):0;const s=`<circle cx=70 cy=70 r=${r} fill=none stroke="${col}" stroke-width=18 stroke-dasharray="${(len-g).toFixed(2)} ${(C-len+g).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 70 70)"><title>${esc(k)}: ${v}</title></circle>`;off+=len;return s}).join("");
-  const leg=l.map(([k,v],i)=>`<div class=lgi><i style="background:${k==="Інше"?CH_OTHER:CH_COL[i%6]}"></i><span>${esc(k)}</span><b>${v}</b><span class=mu>${Math.round(v/tot*100)}%</span></div>`).join("");
-  return `<div class=dn><svg viewBox="0 0 140 140" width=140 height=140 role=img aria-label="Кільцева діаграма типів робіт">${arcs}<text x=70 y=68 text-anchor=middle class=dv1>${tot}</text><text x=70 y=86 text-anchor=middle class=ct>робіт</text></svg><div class=lg>${leg}</div></div>`;
-}
-// стовпці: роботи за пристроями (топ-8)
-function devBars(ws){
-  const m={};ws.forEach(e=>{m[e.did]=(m[e.did]||0)+1});
-  const l=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=l.length?l[0][1]:1;
-  if(!l.length)return "<p class=mu>Немає даних</p>";
-  return `<div class=dbs>${l.map(([id,v])=>{const d=dv(id);return `<a class=db href="#/d/${esc(id)}"><span>${esc(dname(d))}${d&&d.tag?" ("+esc(d.tag)+")":""}${d&&d.loc?`<small class=mu> · ${esc(d.loc)}</small>`:""}</span><div><i style="width:${Math.max(4,v/mx*100)}%"></i></div><b>${v}</b></a>`}).join("")}</div>`;
-}
+// підказка над стовпцем графіка
+document.addEventListener("mouseover",e=>{
+  const g=e.target.closest&&e.target.closest("[data-tp]"),w=g&&g.closest(".chw");
+  document.querySelectorAll(".chw .ctip.on").forEach(t=>{if(!w||!w.contains(t))t.classList.remove("on")});
+  if(!g||!w)return;
+  const tp=w.querySelector(".ctip"),[d,c,...l]=g.dataset.tp.split("|"),r=g.getBoundingClientRect(),wr=w.getBoundingClientRect();
+  tp.innerHTML=`<div class=mu>${esc(d)}</div><b>${esc(c)}</b>${l.map(x=>`<div>${esc(x)}</div>`).join("")}`;
+  tp.classList.add("on");
+  const x=Math.min(Math.max(r.left-wr.left+r.width/2-tp.offsetWidth/2,0),wr.width-tp.offsetWidth);
+  tp.style.left=x+"px";tp.style.top=Math.max(0,r.top-wr.top-tp.offsetHeight+18)+"px";
+});
 function stockPage(){
   const ce=canEdit();
   const REPL=[/e0013/,/e0019.*\bbk\b/,/e0019.*\bc\b/,/e0019.*\by\b/,/e0019.*\bm\b/,/e0017.*\bbk\b/,/e0017.*\bm\b/,/e0017.*\by\b/,/e0017.*\bc\b/];
