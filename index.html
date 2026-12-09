@@ -742,6 +742,8 @@ const byName=()=>ME&&ME.sup?"адміністратор":auth.currentUser.email;
 // ім'я автора, що зберігається в записі (правила звіряють його з профілем користувача)
 const SUP_NAME="Головний адмін";
 const execOf=r=>(r&&r.exec)||DEFAULT_EXEC;
+// слова про заправку: заправити, заправка, перезаправити, дозаправка, долити/залити чорнило, заміна картриджа
+const REFILL_RX=/заправ|долит|долив|залит\S*\s+чорнил|залив\S*\s+чорнил|замін\S*\s+(картридж|тонер)|картридж\S*\s+замін/i;
 const whoName=()=>ME&&ME.sup?SUP_NAME:String((ME&&ME.name)||"").slice(0,60);
 // показ автора: ім'я із запису; для старих записів — ім'я з профілю (бачить адмін) або пошта
 const author=x=>x?(x.who||((S.users.find(u=>u.email===x.by)||{}).name)||(x.by==="адміністратор"?SUP_NAME:x.by)||""):"";
@@ -1772,8 +1774,12 @@ document.addEventListener("change",async e=>{
       // виконана заявка автоматично стає записом «Робота» (потрапляє у звіти)
       if(r&&t.value==="виконано"&&r.status!=="виконано"&&dv(r.did)){
         const tx=("Заявка: "+r.title+(r.note?" — "+r.note:"")).slice(0,300);
-        if(!S.events.some(e=>e.type==="work"&&e.did===r.did&&e.date===today()&&e.text===tx))
-          await addEvent(r.did,"work",tx,{sub:"За заявкою"});
+        const dev=dv(r.did),refill=dev.kind==="printer"&&REFILL_RX.test([r.title,r.text,r.note].join(" "));
+        if(!S.events.some(e=>e.type==="work"&&e.did===r.did&&e.date===today()&&e.text===tx)){
+          // заявка про заправку/заміну картриджа → оновлюємо «Остання заміна/заправка»
+          if(refill)await patchDevice(r.did,{cdate:today(),cnt0:num(dev.cnt)},[["work",tx,{sub:"Заправка"}]]);
+          else await addEvent(r.did,"work",tx,{sub:"За заявкою"});
+        }
       }
     }catch(x){fail(x)}
   }
