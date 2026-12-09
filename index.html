@@ -1177,7 +1177,7 @@ function stockPage(){
     const rank=s=>{const n=s.name.toLowerCase(),i=(isR(s)?REPL:ORIG).findIndex(r=>r.test(n));return i<0?99:i};
   const srt=a=>a.sort((x,y)=>rank(x)-rank(y)||x.name.localeCompare(y.name,"uk"));
   const rep=srt(S.stock.filter(isR)),org=srt(S.stock.filter(s=>!isR(s))),l=[...rep,...org];
-  const lowN=rep.filter(s=>num(s.qty)<=num(s.min)).length,lowO=org.filter(s=>num(s.qty)<=num(s.min));
+  const lowN=rep.filter(s=>num(s.qty)<=num(s.min)).length;
   // розбір назви: колір (BK/C/M/Y) і серія
   const CLR={bk:["BK","var(--tx)"],c:["C","#1D9EC9"],m:["M","#D4537E"],y:["Y","#EFA327"]};
   const pc=x=>{const m=x.name.match(/\b(bk|c|m|y)\b\s*$/i)||x.name.match(/\b(bk|c|m|y)\b/i),k=m?m[1].toLowerCase():"";
@@ -1185,12 +1185,12 @@ function stockPage(){
   const fitTok=ser=>{const t=new Set();(ser.toLowerCase().match(/\d{3}|e0*\d+/g)||[]).forEach(v=>{t.add(v);if(/^e/.test(v))t.add("e"+parseInt(v.slice(1),10))});return t};
   const fits=ser=>{const t=fitTok(ser);if(!t.size)return [];return S.devices.filter(d=>d.kind==="printer"&&d.status!=="списано"&&d.status!=="втрачено"&&String(d.cart||"").toLowerCase().split(/[^a-z0-9]+/).some(x=>t.has(x)))};
   const q=F.q.trim().toLowerCase(),fl=F.status||"all";
-  const show=x=>(!q||x.name.toLowerCase().includes(q))&&(fl==="all"||(fl==="r"?isR(x):fl==="o"?!isR(x):num(x.qty)<=num(x.min)));
+  const show=x=>(!q||x.name.toLowerCase().includes(q))&&(fl==="all"||(fl==="r"?isR(x):fl==="o"?!isR(x):isR(x)&&num(x.qty)<=num(x.min)));
   const groups=[];[...rep,...org].forEach(x=>{if(!show(x))return;const ser=pc(x).ser.replace(/\be00\d\d\s+(?=e00\d\d)/gi,""),key=(isR(x)?"r:":"o:")+ser.toLowerCase();let g=groups.find(y=>y.key===key);if(!g)groups.push(g={key,ser,r:isR(x),items:[]});g.items.push(x)});
   const ordC=["bk","c","m","y",""];
   const fq=v=>String(Math.round(num(v)*100)/100).replace(".",",");
   const item=x=>{const {k}=pc(x),c=CLR[k],lo=num(x.qty)<=num(x.min);
-    return `<div class=ski><span class=skd style="background:${c?c[1]:"var(--mu)"}"></span><span class=skn title="${esc(x.name)}">${c?c[0]:esc(x.name)}</span><span class=skq${lo?(isR(x)?" style='color:var(--er)'":" style='color:var(--wr)'"):""}>${fq(x.qty)}</span>${ce?`<span class=sks><button data-a=stm data-id="${esc(x.id)}" aria-label="Списати 1: ${esc(x.name)}" title="Списати 1">−</button><button data-a=stp data-id="${esc(x.id)}" aria-label="Додати 1: ${esc(x.name)}" title="Додати 1">+</button><button data-a=edits data-id="${esc(x.id)}" aria-label="Редагувати ${esc(x.name)}" title="Редагувати">✎</button></span>`:""}
+    return `<div class=ski><span class=skd style="background:${c?c[1]:"var(--mu)"}"></span><span class=skn title="${esc(x.name)}">${c?c[0]:esc(x.name)}</span><span class=skq${lo&&isR(x)?" style='color:var(--er)'":""}>${fq(x.qty)}</span>${ce?`<span class=sks><button data-a=stm data-id="${esc(x.id)}" aria-label="Списати 1: ${esc(x.name)}" title="Списати 1">−</button><button data-a=stp data-id="${esc(x.id)}" aria-label="Додати 1: ${esc(x.name)}" title="Додати 1">+</button><button data-a=edits data-id="${esc(x.id)}" aria-label="Редагувати ${esc(x.name)}" title="Редагувати">✎</button></span>`:""}
     <div class=skb><span style="width:BAR%;background:${c?c[1]:"var(--ac)"}"></span></div></div>`};
   const gcard=g=>{g.items.sort((a,b)=>ordC.indexOf(pc(a).k)-ordC.indexOf(pc(b).k));const mx=Math.max(1,...g.items.map(x=>num(x.qty)),...g.items.map(x=>num(x.min)*2));
     const fd=fits(g.ser),mods=[...new Set(fd.map(d=>d.model))];
@@ -1205,15 +1205,15 @@ function stockPage(){
   `<div class=rpg>
   ${kc("Позицій",l.length,`${rep.length} замінників · ${org.length} оригінал`," hi")}
   ${kc("Мало замінників",lowN,lowN?esc(rep.filter(s=>num(s.qty)<=num(s.min)).map(s=>s.name).slice(0,3).join(", ")):"запас у нормі")}
-  ${kc("Закінчуються оригінали",lowO.length,lowO.length?esc(lowO.map(s=>s.name.replace(/^epson\s*/i,"")).slice(0,4).join(" · ")):"запас у нормі")}
+  ${kc("Одиниць на складі",fq(l.reduce((a,x)=>a+num(x.qty),0)),`оригінал ${fq(org.reduce((a,x)=>a+num(x.qty),0))} · замінники ${fq(rep.reduce((a,x)=>a+num(x.qty),0))}`)}
   ${wo!=null?kc("Списано за місяць",wo,"разів «−1» у журналі"):kc("Серій",new Set([...rep,...org].map(x=>pc(x).ser.toLowerCase())).size,"груп матеріалів")}
   </div>
   <div class="card skbar"><input id=q placeholder="Пошук: 103, E0019, BK…" value="${esc(F.q)}" aria-label="Пошук матеріалу">
-  ${chip("all","Усі")}${chip("o","Оригінал",org.length)}${chip("r","Замінники",rep.length)}${chip("low","Мало",lowN+lowO.length)}
+  ${chip("all","Усі")}${chip("o","Оригінал",org.length)}${chip("r","Замінники",rep.length)}${chip("low","Мало",lowN)}
   <span style="flex:1"></span>${ce?`<button class=p data-a=adds>＋ Матеріал</button>`:""}<button data-a=exps>⬇ Excel (CSV)</button></div>
-  ${l.length?`<div class=sk2>${[["Оригінал",org,false],["Замінники",rep,true]].filter(c=>fl==="all"||fl==="low"||(fl==="r")===c[2]).map(([t,arr,r])=>{const v=arr.filter(show),mx=SK_FULL;
+  ${l.length?`<div class=sk2>${[["Оригінал",org,false],["Замінники",rep,true]].filter(c=>fl==="all"||(fl==="low"?c[2]:(fl==="r")===c[2])).map(([t,arr,r])=>{const v=arr.filter(show),mx=SK_FULL;
     return `<div class="card skc"><div class=rch><b>${t}</b><span class=mu>${v.length} позицій</span></div>${v.map(x=>{const fd=fits(pc(x).ser),mods=[...new Set(fd.map(d=>d.model))];return item(x).replace(`title="${esc(x.name)}">${(CLR[pc(x).k]||[])[0]||esc(x.name)}</span>`,`title="${esc(mods.length?"Підходить до: "+mods.join(", "):x.name)}">${esc(x.name.replace(/^epson\s+/i,""))}${/\bTT\b/.test(x.name)?' <span class="tag g">термотрансферне</span>':""}</span>`).replace("BAR",Math.round(Math.min(100,num(x.qty)/mx*100)))}).join("")||'<p class=mu style="margin-top:12px">Нічого не знайдено.</p>'}</div>`}).join("")}</div>`:"<p class=mu>Матеріалів ще немає</p>"}
-  <p class=mu style="margin-top:4px">Позначка «мало» (червона) — лише для замінників. Оригінали з малим залишком підсвічуються жовтим.</p>`;
+  <p class=mu style="margin-top:4px">Позначка «мало» — лише для замінників. Оригінальні фарби не позначаються, навіть коли залишок 0.</p>`;
 }
 function formStock(s={}){
   dlg(`<h3>${s.id?"Редагувати матеріал":"Новий матеріал"}</h3>${fld("Назва","k1",s.name,"text","maxlength=100")}<div class=row>${fld("Кількість","k2",s.qty??0,"number","min=0 step=any")}${fld("Мінімальний залишок","k3",s.min??1,"number","min=0 step=any")}</div><div class=row style="margin-top:12px"><button class=p data-a=saves data-id="${esc(s.id||"")}">Зберегти</button>${s.id&&isAdmin()?`<button class=d data-a=dels data-id="${esc(s.id)}">Видалити</button>`:""}<button data-a=x>Скасувати</button></div>`);
