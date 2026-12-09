@@ -1145,6 +1145,8 @@ document.addEventListener("mouseover",e=>{
   const x=Math.min(Math.max(r.left-wr.left+r.width/2-tp.offsetWidth/2,0),wr.width-tp.offsetWidth);
   tp.style.left=x+"px";tp.style.top=Math.max(0,r.top-wr.top-tp.offsetHeight+18)+"px";
 });
+// повна смужка залишку = 5 одиниць (стала шкала, рядки не впливають один на одного)
+const SK_FULL=5;
 function stockPage(){
   const ce=canEdit();
   const REPL=[/e0013/,/e0019.*\bbk\b/,/e0019.*\bc\b/,/e0019.*\by\b/,/e0019.*\bm\b/,/e0017.*\bbk\b/,/e0017.*\bm\b/,/e0017.*\by\b/,/e0017.*\bc\b/];
@@ -1184,9 +1186,9 @@ function stockPage(){
   ${wo!=null?kc("Списано за місяць",wo,"разів «−1» у журналі"):kc("Серій",new Set([...rep,...org].map(x=>pc(x).ser.toLowerCase())).size,"груп матеріалів")}
   </div>
   <div class="card skbar"><input id=q placeholder="Пошук: 103, E0019, BK…" value="${esc(F.q)}" aria-label="Пошук матеріалу">
-  ${chip("all","Усі")}${chip("r","Замінники",rep.length)}${chip("o","Оригінал",org.length)}${chip("low","Мало",lowN+lowO.length)}
+  ${chip("all","Усі")}${chip("o","Оригінал",org.length)}${chip("r","Замінники",rep.length)}${chip("low","Мало",lowN+lowO.length)}
   <span style="flex:1"></span>${ce?`<button class=p data-a=adds>＋ Матеріал</button>`:""}<button data-a=exps>⬇ Excel (CSV)</button></div>
-  ${l.length?`<div class=sk2>${[["Замінники",rep,true],["Оригінал",org,false]].filter(c=>fl==="all"||fl==="low"||(fl==="r")===c[2]).map(([t,arr,r])=>{const v=arr.filter(show),mx=Math.max(1,...arr.map(x=>num(x.qty)));
+  ${l.length?`<div class=sk2>${[["Оригінал",org,false],["Замінники",rep,true]].filter(c=>fl==="all"||fl==="low"||(fl==="r")===c[2]).map(([t,arr,r])=>{const v=arr.filter(show),mx=SK_FULL;
     return `<div class="card skc"><div class=rch><b>${t}</b><span class=mu>${v.length} позицій</span></div>${v.map(x=>{const fd=fits(pc(x).ser),mods=[...new Set(fd.map(d=>d.model))];return item(x).replace(`title="${esc(x.name)}">${(CLR[pc(x).k]||[])[0]||esc(x.name)}</span>`,`title="${esc(mods.length?"Підходить до: "+mods.join(", "):x.name)}">${esc(x.name.replace(/^epson\s+/i,""))}${/\bTT\b/.test(x.name)?' <span class="tag g">термотрансферне</span>':""}</span>`).replace("BAR",Math.round(Math.min(100,num(x.qty)/mx*100)))}).join("")||'<p class=mu style="margin-top:12px">Нічого не знайдено.</p>'}</div>`}).join("")}</div>`:"<p class=mu>Матеріалів ще немає</p>"}
   <p class=mu style="margin-top:4px">Позначка «мало» (червона) — лише для замінників. Оригінали з малим залишком підсвічуються жовтим.</p>`;
 }
