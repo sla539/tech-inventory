@@ -196,6 +196,14 @@ details.card summary{cursor:pointer}
 a.sat:hover{transform:translateX(2px)}
 .sat.on{background:color-mix(in srgb,var(--wr) 16%,var(--card));color:var(--wr)}
 .smc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.smc span{display:inline-flex;gap:10px;align-items:center;padding:7px 12px;border-radius:10px;background:var(--bg);font-size:14px}.smc i{font-style:normal}.smc .smo{color:var(--mu);cursor:help}
+.mday{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px 32px;align-items:center;border-radius:18px;padding:20px 22px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
+@media(max-width:760px){.mday{grid-template-columns:1fr}}
+.mdl{display:flex;gap:16px;align-items:center;min-width:0}
+.mav{width:72px;height:72px;flex:none;border-radius:50%;background:var(--ac2);color:var(--ac);display:grid;place-items:center;font-size:24px;font-weight:700;letter-spacing:.02em}
+.mnm{display:block;font-size:19px;margin:1px 0 6px;overflow-wrap:anywhere}
+.mrl{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ok) 15%,var(--card));color:var(--ok)}
+.mrw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px}
+.mrw:last-child{border-bottom:0}.mrw b{text-align:right;font-weight:600}a.mrw:hover b{color:var(--ac)}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
  body{background:#fff!important;padding:0!important}
@@ -928,6 +936,23 @@ function hbars(data,f=x=>x){
   const mx=Math.max(1,...data.map(d=>d[1]));
   return data.length?data.map(d=>`<div style="margin:8px 0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><span>${esc(d[0])}</span><b style="flex:0;white-space:nowrap">${f(d[1])}</b></div><div class=bar><i style="width:${d[1]/mx*100}%"></i></div></div>`).join(""):"<p class=mu>Немає даних</p>";
 }
+const WDL=["неділя","понеділок","вівторок","середа","четвер","п'ятниця","субота"];
+function myDay(){
+  const me=whoName()||ME.name||"",ini=me.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"👤";
+  const td=today(),dt=new Date(),hr=dt.getHours(),greet=hr<5?"Доброї ночі":hr<12?"Доброго ранку":hr<18?"Доброго дня":"Доброго вечора";
+  const nm=x=>String(x||"").toLowerCase().replace(/\s+/g," ").trim(),isMe=x=>{const a=nm(x),b=nm(me);return !!a&&!!b&&(a===b||b.startsWith(a+" ")||a.startsWith(b+" "))};
+  const mw=S.events.filter(e=>e.type==="work"&&isMe(author(e))),wT=mw.filter(e=>e.date===td).length,wM=mw.filter(e=>String(e.date).slice(0,7)===td.slice(0,7)).length;
+  const op=S.requests.filter(r=>r.status==="нова"||r.status==="в роботі"),onMe=op.filter(r=>isMe(execOf(r))).length,myR=op.filter(r=>isMe(author(r))).length;
+  const role=ME.sup?"головний адміністратор":(ROLES[ME.role]||ME.role||"");
+  const n3=(v,a,b,c)=>v%10===1&&v%100!==11?a:v%10>=2&&v%10<=4&&(v%100<10||v%100>=20)?b:c;
+  return `<div class="card mday"><div class=mdl><div class=mav>${esc(ini)}</div><div style="min-width:0"><div class=mu>${greet},</div><b class=mnm>${esc(me)}</b><span class=mrl>${esc(role)}</span></div></div>
+  <div class=mdr>
+  <div class=mrw><span class=mu>Сьогодні</span><b>${fmt(td)}, ${WDL[dt.getDay()]}</b></div>
+  <div class=mrw><span class=mu>Мої роботи</span><b>${wT} сьогодні · ${wM} за місяць</b></div>
+  <a class=mrw href="#/requests"><span class=mu>Заявки на мені</span><b>${onMe?`<span class="tag w">${onMe} ${n3(onMe,"відкрита","відкриті","відкритих")}</span>`:"немає відкритих"}</b></a>
+  <a class=mrw href="#/requests"><span class=mu>Мої заявки</span><b>${myR?`${myR} ${n3(myR,"відкрита","відкриті","відкритих")}`:"немає відкритих"}</b></a>
+  </div></div>`;
+}
 function dash(){
   const d=S.devices,n=k=>d.filter(x=>x.status===k).length,lim=Date.now()-INV_DAYS*864e5;
   const unv=d.filter(x=>!x.lastInv||new Date(x.lastInv)<lim).length;
@@ -952,7 +977,7 @@ function dash(){
   if(isAdmin())att.push(["🛠️","ТО прострочено",toOver,"#/maint"]);
   const attH=att.map(x=>{const t=`<span><i>${x[0]}</i>${x[1]}</span><b>${x[2]}</b>`;return x[3]?`<a class="sat${x[2]?" on":""}" href="${x[3]}">${t}</a>`:`<div class="sat${x[2]?" on":""}">${t}</div>`}).join("");
   const nAtt=att.filter(x=>x[2]).length;
-  return ph("Статистика","📊","Стан техніки та розташування")+scanBtns+impCard+
+  return `<div class=ph><h2><span class=ni>🏠</span>Головна</h2><p class=mu>Мій день і стан техніки</p></div>`+myDay()+scanBtns+impCard+`<div class=rch style="margin:2px 0 10px"><b>Стан техніки</b></div>`+
   `<div class=rpg>
   ${kc("🖨","Усього техніки",tot,`<div class="rpb sst"><span style="width:${pc(nW)}%;background:var(--ok)"></span><span style="width:${pc(nR)}%;background:var(--wr)"></span><span style="width:${pc(nS)}%;background:var(--ac)"></span></div>`,`принтерів ${pr} · ноутбуків ${lp}`,1)}
   ${kc("▶","В роботі",nW,bar(pc(nW),"var(--ok)"),`${pc(nW)}% парку`)}
@@ -1147,7 +1172,7 @@ function render(){
   watchFiles(r.page==="d"&&canView()?r.id:null);
   $("#who").textContent=(ME.name||ME.email)+" · "+(ROLES[ME.role]||ME.role);
   const pend=S.users.filter(u=>u.role==="pending"&&u.active).length,oreq=S.requests.filter(x=>x.status==="нова"||x.status==="в роботі").length;
-  const items=[["dash","📊","Статистика"],["printers","🖨️","Принтери"],["laptops","💻","Ноутбуки"],["stock","📦","Склад"],["requests","⚠️","Заявки"+(oreq?" ("+oreq+")":"")]];
+  const items=[["dash","🏠","Головна"],["printers","🖨️","Принтери"],["laptops","💻","Ноутбуки"],["stock","📦","Склад"],["requests","⚠️","Заявки"+(oreq?" ("+oreq+")":"")]];
   if(canEdit())items.push(["labels","🏷️","Етикетки"]);
   items.push(["reports","📈","Звіти"]);
   if(isAdmin())items.push(["inventory","✅","Інвентаризація"],["maint","🛠️","Графік ТО"],["journal","📜","Журнал"]);
