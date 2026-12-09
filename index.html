@@ -187,6 +187,15 @@ details.card summary{cursor:pointer}
 .rfo{margin:10px 0 4px;font-size:14px}.rfo b{font-size:15px}
 .rfr{margin-top:16px}.rfh{display:flex;justify-content:space-between;align-items:center;font-size:14px}.rfh i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px}
 @media(max-width:420px){.rpg{gap:8px}.rpc{padding:12px;border-radius:14px}.rpv{font-size:22px}.rst{gap:18px}}
+.sg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:980px){.sg2{grid-template-columns:1fr}}
+.sg2>.card{margin:0;border-radius:18px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
+.sst{display:flex}.sst span{border-radius:0}.sst span:first-child{border-radius:99px 0 0 99px}
+.sat{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;background:var(--bg);margin-top:8px;font-size:14px;color:var(--tx);text-decoration:none;transition:transform .12s ease}
+.sat i{font-style:normal;margin-right:9px}.sat b{font-variant-numeric:tabular-nums}
+a.sat:hover{transform:translateX(2px)}
+.sat.on{background:color-mix(in srgb,var(--wr) 16%,var(--card));color:var(--wr)}
+.smc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.smc span{display:inline-flex;gap:10px;align-items:center;padding:7px 12px;border-radius:10px;background:var(--bg);font-size:14px}.smc i{font-style:normal}.smc .smo{color:var(--mu);cursor:help}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
  body{background:#fff!important;padding:0!important}
@@ -931,10 +940,35 @@ function dash(){
   const noFc=d.filter(x=>x.kind==="printer"&&x.status==="в роботі"&&!forecast(x)).length;
   const scanBtns=`<div class=row style="margin:0 0 12px">${canEdit()?`<button class=p data-a=scan data-m=out>⚡ Швидка видача</button>`:""}<button data-a=scan data-m=open>📷 Сканувати QR</button><button data-a=rqnew>⚠ Повідомити про несправність</button></div>`;
   const fcCard=`<div class=card><b>Скоро закінчиться картридж</b>${fcs.length?`<div class=ch><table><tr><th>Принтер</th><th>Де</th><th>Залишилось</th></tr>${fcs.map(x=>`<tr><td><a href="#/d/${esc(x.d.id)}">${esc(dname(x.d))}</a><div class=mu>${esc(x.d.cart||"")}</div></td><td>${esc(x.d.loc||"—")}</td><td>${fcTag(x.f)}</td></tr>`).join("")}</table></div>`:`<p class=mu>${noFc?"Найближчі 30 днів нічого не закінчується (або прогноз ще не налаштовано).":"Найближчі 30 днів нічого не закінчується."}</p>`}${noFc?`<p class=mu style="margin-top:8px">Прогноз не налаштовано для принтерів: ${noFc}. У картці принтера (✎) вкажіть ресурс картриджа та дату останньої заміни.</p>`:""}</div>`;
+  const tot=d.length,nW=n("в роботі"),nR=n("в ремонті"),nS=n("на складі"),pc=v=>tot?Math.round(v/tot*100):0;
+  const rep=d.filter(x=>x.status==="в ремонті").map(dname);
+  const locs=(()=>{const m={};d.forEach(x=>{const k=x.loc||"без розташування";m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"uk"))})();
+  const mods=(()=>{const m={};d.forEach(x=>{const k=x.model||"—";m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"uk"))})();
+  const lm=Math.max(1,...locs.map(x=>x[1])),lTop=locs.slice(0,5),lRest=locs.slice(5);
+  const mTop=mods.filter(x=>x[1]>1),mOne=mods.filter(x=>x[1]===1);
+  const bar=(w,c)=>`<div class=rpb><span style="width:${w}%${c?";background:"+c:""}"></span></div>`;
+  const kc=(ic,t,v,x,sub,hi)=>`<div class="rpc${hi?" hi":""}"><div class=rpt><i>${ic}</i>${t}</div><div class=rpv>${v}</div>${x}<div class=rps>${sub}</div></div>`;
+  const att=[["📋",`Не звірено понад ${INV_DAYS} дн.`,unv,isAdmin()?"#/inventory":""],["💧","Закінчується картридж",fcs.length,""],["📦","Мало на складі",low,"#/stock"],["⚠️","Відкриті заявки",rq,"#/requests"]];
+  if(isAdmin())att.push(["🛠️","ТО прострочено",toOver,"#/maint"]);
+  const attH=att.map(x=>{const t=`<span><i>${x[0]}</i>${x[1]}</span><b>${x[2]}</b>`;return x[3]?`<a class="sat${x[2]?" on":""}" href="${x[3]}">${t}</a>`:`<div class="sat${x[2]?" on":""}">${t}</div>`}).join("");
+  const nAtt=att.filter(x=>x[2]).length;
   return ph("Статистика","📊","Стан техніки та розташування")+scanBtns+impCard+
-  `<div class=kg><div class=kt><span class=mu>Усього</span><b>${d.length}</b></div><div class="kt k3"><span class=mu>Мало на складі</span><b>${low}</b></div><div class="kt k2"><span class=mu>В роботі</span><b>${n("в роботі")}</b></div><div class=kt><span class=mu>На складі</span><b>${n("на складі")}</b></div><div class="kt k3"><span class=mu>В ремонті</span><b>${n("в ремонті")}</b></div><div class="kt k4"><span class=mu>Не звірено (${INV_DAYS} дн.)</span><b>${unv}</b></div><div class="kt k3"><span class=mu>Закінчується картридж</span><b>${fcs.length}</b></div><div class="kt k4"><span class=mu>Відкриті заявки</span><b>${rq}</b></div>${isAdmin()?`<div class="kt k4"><span class=mu>ТО прострочено</span><b>${toOver}</b></div>`:""}</div>
-  <p class=mu>Принтерів: ${pr}, ноутбуків: ${lp}.</p>
-  <div class=grid2><div class=card><b>За розташуванням</b>${hbars(grp("loc"))}</div><div class=card><b>За моделями</b>${hbars(grp("model"))}</div></div>${fcCard}`;
+  `<div class=rpg>
+  ${kc("🖨","Усього техніки",tot,`<div class="rpb sst"><span style="width:${pc(nW)}%;background:var(--ok)"></span><span style="width:${pc(nR)}%;background:var(--wr)"></span><span style="width:${pc(nS)}%;background:var(--ac)"></span></div>`,`принтерів ${pr} · ноутбуків ${lp}`,1)}
+  ${kc("▶","В роботі",nW,bar(pc(nW),"var(--ok)"),`${pc(nW)}% парку`)}
+  ${kc("🔧","В ремонті",nR,bar(pc(nR),"var(--wr)"),nR?esc(rep.slice(0,2).join(", "))+(nR>2?` і ще ${nR-2}`:""):"усе справне")}
+  ${kc("📦","На складі",nS,bar(pc(nS),"var(--ac)"),nS?"можна видати":"вільних пристроїв немає")}
+  </div>
+  <div class=sg2>
+  <div class=card><div class=rch><b>Потребує уваги</b><span class=mu>${nAtt?"є що перевірити: "+nAtt:"усе гаразд"}</span></div>${attH}</div>
+  <div class=card><div class=rch><b>За розташуванням</b><span class=mu>${locs.length} ${locs.length%10===1&&locs.length%100!==11?"місце":locs.length%10>=2&&locs.length%10<=4&&(locs.length%100<10||locs.length%100>=20)?"місця":"місць"}</span></div>
+  ${lTop.map(x=>`<div class=rfr><div class=rfh><span>${esc(x[0])}</span><b>${x[1]}</b></div>${bar(Math.round(x[1]/lm*100))}</div>`).join("")||"<p class=mu>Немає даних</p>"}
+  ${lRest.length?`<p class=mu style="margin:12px 0 0" title="${esc(lRest.map(x=>x[0]+": "+x[1]).join(", "))}">ще ${lRest.length}: ${esc(lRest.map(x=>x[0]+" ("+x[1]+")").join(", "))}</p>`:""}</div>
+  </div>
+  <div class=sg2>
+  <div class=card><div class=rch><b>За моделями</b><span class=mu>${mods.length} моделей</span></div><div class=smc>${mTop.map(x=>`<span><i>${esc(x[0])}</i><b>${x[1]}</b></span>`).join("")}${mOne.length?`<span class=smo title="${esc(mOne.map(x=>x[0]).join(", "))}"><i>ще ${mOne.length} по 1</i></span>`:""}</div></div>
+  <div class=card>${fcCard.replace(/^<div class=card>|<\/div>$/g,"")}</div>
+  </div>`;
 }
 function listFor(kind){
   const f=F,q=f.q.toLowerCase();
