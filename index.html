@@ -196,8 +196,11 @@ details.card summary{cursor:pointer}
 a.sat:hover{transform:translateX(2px)}
 .sat.on{background:color-mix(in srgb,var(--wr) 16%,var(--card));color:var(--wr)}
 .smc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.smc span{display:inline-flex;gap:10px;align-items:center;padding:7px 12px;border-radius:10px;background:var(--bg);font-size:14px}.smc i{font-style:normal}.smc .smo{color:var(--mu);cursor:help}
-.mday{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px 32px;align-items:center;border-radius:18px;padding:20px 22px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
-@media(max-width:760px){.mday{grid-template-columns:1fr}}
+.mtop{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;margin-bottom:14px;align-items:stretch}
+@media(max-width:860px){.mtop{grid-template-columns:1fr}}
+.mqa{margin:0;border-radius:18px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
+.mqb{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mqb button{width:100%;text-align:left;justify-content:flex-start}
+.mday{display:grid;grid-template-columns:1fr;gap:12px;border-radius:18px;padding:18px 20px;margin:0;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
 .mdl{display:flex;gap:16px;align-items:center;min-width:0}
 .mav{width:72px;height:72px;flex:none;border-radius:50%;background:var(--ac2);color:var(--ac);display:grid;place-items:center;font-size:24px;font-weight:700;letter-spacing:.02em}
 .mnm{display:block;font-size:19px;margin:1px 0 6px;overflow-wrap:anywhere}
@@ -977,7 +980,7 @@ function dash(){
   if(isAdmin())att.push(["🛠️","ТО прострочено",toOver,"#/maint"]);
   const attH=att.map(x=>{const t=`<span><i>${x[0]}</i>${x[1]}</span><b>${x[2]}</b>`;return x[3]?`<a class="sat${x[2]?" on":""}" href="${x[3]}">${t}</a>`:`<div class="sat${x[2]?" on":""}">${t}</div>`}).join("");
   const nAtt=att.filter(x=>x[2]).length;
-  return `<div class=ph><h2><span class=ni>🏠</span>Головна</h2><p class=mu>Мій день і стан техніки</p></div>`+myDay()+scanBtns+impCard+`<div class=rch style="margin:2px 0 10px"><b>Стан техніки</b></div>`+
+  return `<div class=ph><h2><span class=ni>🏠</span>Головна</h2><p class=mu>Мій день і стан техніки</p></div>`+`<div class=mtop>${myDay()}<div class="card mqa"><div class=rch><b>Швидкі дії</b></div>${scanBtns.replace('class=row style="margin:0 0 12px"','class=mqb')}</div></div>`+impCard+`<div class=rch style="margin:2px 0 10px"><b>Стан техніки</b></div>`+
   `<div class=rpg>
   ${kc("🖨","Усього техніки",tot,`<div class="rpb sst"><span style="width:${pc(nW)}%;background:var(--ok)"></span><span style="width:${pc(nR)}%;background:var(--wr)"></span><span style="width:${pc(nS)}%;background:var(--ac)"></span></div>`,`принтерів ${pr} · ноутбуків ${lp}`,1)}
   ${kc("▶","В роботі",nW,bar(pc(nW),"var(--ok)"),`${pc(nW)}% парку`)}
