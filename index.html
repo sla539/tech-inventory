@@ -207,6 +207,22 @@ a.sat:hover{transform:translateX(2px)}
 .mrl{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ok) 15%,var(--card));color:var(--ok)}
 .mrw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px}
 .mrw:last-child{border-bottom:0}.mrw b{text-align:right;font-weight:600}a.mrw:hover b{color:var(--ac)}
+.skbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-radius:14px}.skbar input{width:220px;flex:0 1 220px}
+.skch{border-radius:999px;min-height:34px;padding:6px 14px;font-size:13px}.skch b{font-weight:600;color:var(--mu);margin-left:4px}.skch.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}.skch.on b{color:var(--ac)}
+.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.skc{margin:0;border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
+.ski{display:grid;grid-template-columns:16px minmax(34px,auto) 1fr auto;grid-template-areas:"d n q s" "b b b b";align-items:center;column-gap:10px;margin-top:12px}
+.skd{grid-area:d;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px var(--bd)}
+.skn{grid-area:n;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skq{grid-area:q;justify-self:end;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.sks{grid-area:s;display:inline-flex;border:1px solid var(--bd);border-radius:9px;overflow:hidden}.sks button{border:0;border-radius:0;min-height:30px;padding:3px 11px;background:var(--card)}.sks button+button{border-left:1px solid var(--bd)}.sks button:hover:not(:disabled){transform:none;background:var(--bg)}
+.skb{grid-area:b;height:6px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:7px}.skb span{display:block;height:100%;border-radius:99px;transition:width .3s ease}
+.skf{font-size:12px;color:var(--mu);margin-top:14px;padding-top:10px;border-top:1px solid var(--bd)}
+@media(max-width:420px){.skg{grid-template-columns:1fr}.skbar input{flex:1 1 100%;width:100%}}
+.sk2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:900px){.sk2{grid-template-columns:1fr}}
+.sk2 .ski{padding-bottom:10px;border-bottom:1px solid var(--bd)}.sk2 .ski:last-child{border-bottom:0;padding-bottom:0}
+.sk2 .skn{white-space:normal;font-weight:500}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
  body{background:#fff!important;padding:0!important}
@@ -1136,13 +1152,43 @@ function stockPage(){
     const rank=s=>{const n=s.name.toLowerCase(),i=(isR(s)?REPL:ORIG).findIndex(r=>r.test(n));return i<0?99:i};
   const srt=a=>a.sort((x,y)=>rank(x)-rank(y)||x.name.localeCompare(y.name,"uk"));
   const rep=srt(S.stock.filter(isR)),org=srt(S.stock.filter(s=>!isR(s))),l=[...rep,...org];
-  const lowN=rep.filter(s=>num(s.qty)<=num(s.min)).length;
-  const row=s=>`<tr><td>${esc(s.name)}${isR(s)&&num(s.qty)<=num(s.min)?' <span class="tag e">мало</span>':""}</td><td><b>${esc(s.qty)}</b></td><td class=mu>${esc(s.min)}</td><td>${ce?`<div class=row style="flex-wrap:nowrap;justify-content:flex-end;gap:4px"><button data-a=stm data-id="${esc(s.id)}" aria-label="Зменшити на 1" title="Списати 1">−1</button><button data-a=stp data-id="${esc(s.id)}" aria-label="Збільшити на 1" title="Додати 1">+1</button><button data-a=edits data-id="${esc(s.id)}" aria-label="Редагувати" title="Редагувати">✎</button></div>`:""}</td></tr>`;
-  const head=t=>`<tr><td colspan=4 style="background:var(--bg);font-weight:700">${t}</td></tr>`;
+  const lowN=rep.filter(s=>num(s.qty)<=num(s.min)).length,lowO=org.filter(s=>num(s.qty)<=num(s.min));
+  // розбір назви: колір (BK/C/M/Y) і серія
+  const CLR={bk:["BK","var(--tx)"],c:["C","#1D9EC9"],m:["M","#D4537E"],y:["Y","#EFA327"]};
+  const pc=x=>{const m=x.name.match(/\b(bk|c|m|y)\b\s*$/i)||x.name.match(/\b(bk|c|m|y)\b/i),k=m?m[1].toLowerCase():"";
+    return {k,ser:(k?x.name.replace(new RegExp("\\b"+m[1]+"\\b","i"),""):x.name).replace(/\s+/g," ").trim()}};
+  const fitTok=ser=>{const t=new Set();(ser.toLowerCase().match(/\d{3}|e0*\d+/g)||[]).forEach(v=>{t.add(v);if(/^e/.test(v))t.add("e"+parseInt(v.slice(1),10))});return t};
+  const fits=ser=>{const t=fitTok(ser);if(!t.size)return [];return S.devices.filter(d=>d.kind==="printer"&&d.status!=="списано"&&d.status!=="втрачено"&&String(d.cart||"").toLowerCase().split(/[^a-z0-9]+/).some(x=>t.has(x)))};
+  const q=F.q.trim().toLowerCase(),fl=F.status||"all";
+  const show=x=>(!q||x.name.toLowerCase().includes(q))&&(fl==="all"||(fl==="r"?isR(x):fl==="o"?!isR(x):num(x.qty)<=num(x.min)));
+  const groups=[];[...rep,...org].forEach(x=>{if(!show(x))return;const ser=pc(x).ser.replace(/\be00\d\d\s+(?=e00\d\d)/gi,""),key=(isR(x)?"r:":"o:")+ser.toLowerCase();let g=groups.find(y=>y.key===key);if(!g)groups.push(g={key,ser,r:isR(x),items:[]});g.items.push(x)});
+  const ordC=["bk","c","m","y",""];
+  const fq=v=>String(Math.round(num(v)*100)/100).replace(".",",");
+  const item=x=>{const {k}=pc(x),c=CLR[k],lo=num(x.qty)<=num(x.min);
+    return `<div class=ski><span class=skd style="background:${c?c[1]:"var(--mu)"}"></span><span class=skn title="${esc(x.name)}">${c?c[0]:esc(x.name)}</span><span class=skq${lo?(isR(x)?" style='color:var(--er)'":" style='color:var(--wr)'"):""}>${fq(x.qty)}</span>${ce?`<span class=sks><button data-a=stm data-id="${esc(x.id)}" aria-label="Списати 1: ${esc(x.name)}" title="Списати 1">−</button><button data-a=stp data-id="${esc(x.id)}" aria-label="Додати 1: ${esc(x.name)}" title="Додати 1">+</button><button data-a=edits data-id="${esc(x.id)}" aria-label="Редагувати ${esc(x.name)}" title="Редагувати">✎</button></span>`:""}
+    <div class=skb><span style="width:BAR%;background:${c?c[1]:"var(--ac)"}"></span></div></div>`};
+  const gcard=g=>{g.items.sort((a,b)=>ordC.indexOf(pc(a).k)-ordC.indexOf(pc(b).k));const mx=Math.max(1,...g.items.map(x=>num(x.qty)),...g.items.map(x=>num(x.min)*2));
+    const fd=fits(g.ser),mods=[...new Set(fd.map(d=>d.model))];
+    const lowG=g.r&&g.items.some(x=>num(x.qty)<=num(x.min));
+    return `<div class="card skc"><div class=rch><b>${esc(g.ser.replace(/\s*\bTT\b/,"").replace(/^epson\b/i,"Epson"))}</b><span class="tag ${g.r?"g":"o"}">${g.r?"замінник":"оригінал"}</span>${/\bTT\b/.test(g.ser)?'<span class="tag g">термотрансферне</span>':""}${lowG?'<span class="tag e">мало</span>':""}</div>
+    ${g.items.map(x=>item(x).replace("BAR",Math.round(Math.min(100,num(x.qty)/mx*100)))).join("")}
+    ${mods.length?`<div class=skf>Підходить до: ${esc(mods.join(", "))} · ${fd.length} шт.</div>`:""}</div>`};
+  const month=today().slice(0,7),wo=isAdmin()?S.audit.filter(x=>x.act==="Склад: −1"&&ymd(new Date(x.ts)).slice(0,7)===month).length:null;
+  const kc=(t,v,sub,cls)=>`<div class="rpc${cls||""}"><div class=rpt>${t}</div><div class=rpv>${v}</div><div class=rps>${sub}</div></div>`;
+  const chip=(v,t,n)=>`<button data-a=skf data-sf=${v} class="skch${fl===v?" on":""}">${t}${n!=null?` <b>${n}</b>`:""}</button>`;
   return ph("Склад","📦","Витратні матеріали та їхні залишки")+
-  `<div class=row style="margin-bottom:8px">${ce?`<button class=p data-a=adds>＋ Матеріал</button>`:""}<button data-a=exps>⬇ Excel (CSV)</button></div>
-  <p class=mu>Позицій: ${l.length}${lowN?` · <span class="tag e">мало: ${lowN}</span>`:""}. Позначка «мало» ставиться лише замінникам, коли залишок не більший за мінімум. Оригінальні фарби не позначаються.</p>
-  <div class=card><div class=ch><table><tr><th>Назва</th><th>К-сть</th><th>Мін.</th><th></th></tr>${l.length?(rep.length?head("Замінники")+rep.map(row).join(""):"")+(org.length?head("Оригінал")+org.map(row).join(""):""):"<tr><td class=mu colspan=4>Матеріалів ще немає</td></tr>"}</table></div></div>`;
+  `<div class=rpg>
+  ${kc("Позицій",l.length,`${rep.length} замінників · ${org.length} оригінал`," hi")}
+  ${kc("Мало замінників",lowN,lowN?esc(rep.filter(s=>num(s.qty)<=num(s.min)).map(s=>s.name).slice(0,3).join(", ")):"запас у нормі")}
+  ${kc("Закінчуються оригінали",lowO.length,lowO.length?esc(lowO.map(s=>s.name.replace(/^epson\s*/i,"")).slice(0,4).join(" · ")):"запас у нормі")}
+  ${wo!=null?kc("Списано за місяць",wo,"разів «−1» у журналі"):kc("Серій",new Set([...rep,...org].map(x=>pc(x).ser.toLowerCase())).size,"груп матеріалів")}
+  </div>
+  <div class="card skbar"><input id=q placeholder="Пошук: 103, E0019, BK…" value="${esc(F.q)}" aria-label="Пошук матеріалу">
+  ${chip("all","Усі")}${chip("r","Замінники",rep.length)}${chip("o","Оригінал",org.length)}${chip("low","Мало",lowN+lowO.length)}
+  <span style="flex:1"></span>${ce?`<button class=p data-a=adds>＋ Матеріал</button>`:""}<button data-a=exps>⬇ Excel (CSV)</button></div>
+  ${l.length?`<div class=sk2>${[["Замінники",rep,true],["Оригінал",org,false]].filter(c=>fl==="all"||fl==="low"||(fl==="r")===c[2]).map(([t,arr,r])=>{const v=arr.filter(show),mx=Math.max(1,...arr.map(x=>num(x.qty)));
+    return `<div class="card skc"><div class=rch><b>${t}</b><span class=mu>${v.length} позицій</span></div>${v.map(x=>{const fd=fits(pc(x).ser),mods=[...new Set(fd.map(d=>d.model))];return item(x).replace(`title="${esc(x.name)}">${(CLR[pc(x).k]||[])[0]||esc(x.name)}</span>`,`title="${esc(mods.length?"Підходить до: "+mods.join(", "):x.name)}">${esc(x.name.replace(/^epson\s+/i,""))}${/\bTT\b/.test(x.name)?' <span class="tag g">термотрансферне</span>':""}</span>`).replace("BAR",Math.round(Math.min(100,num(x.qty)/mx*100)))}).join("")||'<p class=mu style="margin-top:12px">Нічого не знайдено.</p>'}</div>`}).join("")}</div>`:"<p class=mu>Матеріалів ще немає</p>"}
+  <p class=mu style="margin-top:4px">Позначка «мало» (червона) — лише для замінників. Оригінали з малим залишком підсвічуються жовтим.</p>`;
 }
 function formStock(s={}){
   dlg(`<h3>${s.id?"Редагувати матеріал":"Новий матеріал"}</h3>${fld("Назва","k1",s.name,"text","maxlength=100")}<div class=row>${fld("Кількість","k2",s.qty??0,"number","min=0 step=any")}${fld("Мінімальний залишок","k3",s.min??1,"number","min=0 step=any")}</div><div class=row style="margin-top:12px"><button class=p data-a=saves data-id="${esc(s.id||"")}">Зберегти</button>${s.id&&isAdmin()?`<button class=d data-a=dels data-id="${esc(s.id)}">Видалити</button>`:""}<button data-a=x>Скасувати</button></div>`);
@@ -1263,6 +1309,7 @@ document.addEventListener("click",async e=>{
     if(!isAdmin())return;const dv0=dv(id);if(!dv0)return;
     if(!confirm("Видалити фото моделі «"+dv0.model+"»? Воно зникне в усіх пристроях цієї моделі."))return;
     try{await deleteDoc(doc(fdb,"models",modelKey(dv0.model)));log("Фото моделі: видалення",dv0.model)}catch(x){fail(x)}return}
+  if(a==="skf"){F.status=b.dataset.sf==="all"?"":b.dataset.sf;render();return}
   if(a==="expd"||a==="exps"||a==="expw"){if(!canView())return;a==="expd"?exportDevices(b.dataset.k):a==="exps"?exportStock():exportWorks();return}
   /* усе нижче потребує прав */
   const needEdit=["adds","edits","saves","stp","stm","add","savedev","co","ci","st","wk","inv","lab","edit","saveco","saveci","savest","savewk","lball","lbnone","lbprint","labprint"];
