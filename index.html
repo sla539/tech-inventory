@@ -223,6 +223,17 @@ a.sat:hover{transform:translateX(2px)}
 @media(max-width:900px){.sk2{grid-template-columns:1fr}}
 .sk2 .ski{margin-top:10px;padding:10px 12px 12px;border:1px solid color-mix(in srgb,var(--mu) 35%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bg) 40%,var(--card))}
 .sk2 .skn{white-space:normal;font-weight:500}
+.ivtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;border-radius:18px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
+.ivr{width:104px;height:104px}.ivr0{fill:none;stroke:var(--bg);stroke-width:9}.ivr1{fill:none;stroke:var(--ok);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .5s ease}
+.ivrt{font-size:20px;font-weight:700;fill:var(--tx)}.ivrs{font-size:11px;fill:var(--mu)}
+.ivg{columns:3 320px;column-gap:12px}.ivg>.ivc{break-inside:avoid;margin:0 0 12px;display:block}
+.ivc{margin:0;border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
+.ivf{opacity:.85}
+.ivi{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;padding:9px 12px;border:1px solid color-mix(in srgb,var(--mu) 35%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bg) 40%,var(--card))}
+.ivi a{color:var(--tx);text-decoration:none;font-weight:500;font-size:14px;min-width:0}.ivi a:hover{color:var(--ac)}.ivi small{display:block;font-size:12px;font-weight:400;color:var(--mu);margin-top:2px}
+.ivi button{min-height:32px;padding:4px 12px;font-size:13px;flex:none}
+.ivi.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 10%,var(--card))}.ivi.ok small{color:var(--ok)}.ivi.ok>span{color:var(--ok);font-weight:700;font-size:16px}
+@media(max-width:520px){.ivtop{grid-template-columns:1fr;justify-items:center;text-align:center}.ivtop .row,.ivtop .rst{justify-content:center}.ivg{columns:1}}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
  body{background:#fff!important;padding:0!important}
@@ -1599,13 +1610,32 @@ function inventoryPage(){
   const head=ph("Інвентаризація","✅","Скануйте QR-етикетки: пристрій відмічається як перевірений");
   if(!S.inv)return head+`<div class=card><p>Сесія інвентаризації не розпочата. Після старту скануйте QR-коди пристроїв камерою телефона — тут буде видно, скільки ще залишилось і які пристрої не просканували.</p><p class=mu>Пристроїв у перевірці: ${invScope().length} (без списаних і втрачених).</p><button class=p data-a=invstart>▶ Почати інвентаризацію</button></div>`;
   const all=invScope(),done=all.filter(invDone),left=all.filter(d=>!invDone(d)),pct=all.length?Math.round(done.length/all.length*100):0;
-  const byLoc={};left.forEach(d=>{(byLoc[d.loc||"Без розташування"]??=[]).push(d)});
-  const row=d=>`<tr><td>${KINDS[d.kind].icon} <a href="#/d/${esc(d.id)}">${esc(dname(d))}</a></td><td class=mu>${esc(d.tag||"без тегу")}</td><td class=mu>${esc(d.loc||"")}</td><td style="text-align:right"><button data-a=invmark data-id="${esc(d.id)}" title="Відмітити вручну">Відмітити</button></td></tr>`;
-  return head+`<div class=card><div class=row style="margin-bottom:10px"><button class=p data-a=scan data-m=inv>📷 Сканувати</button><button data-a=invend>■ Завершити</button></div>
-  <div class=kg style="margin:0 0 10px"><div class="kt k2"><span class=mu>Відскановано</span><b>${done.length}</b></div><div class="kt k4"><span class=mu>Ще просканувати</span><b>${left.length}</b></div><div class=kt><span class=mu>Усього</span><b>${all.length}</b></div></div>
-  <div class=bar><i style="width:${pct}%"></i></div><p class=mu>Початок: ${dtime(S.inv.start)} · виконано ${pct}%</p></div>
-  ${left.length?`<div class=card><b>Не проскановані (${left.length})</b><div class=ch><table>${Object.entries(byLoc).sort((a,b)=>a[0].localeCompare(b[0],"uk")).map(([k,v])=>`<tr><td colspan=4 style="background:var(--bg);font-weight:700">${esc(k)} <span class=mu>(${v.length})</span></td></tr>`+v.sort((a,b)=>a.model.localeCompare(b.model,"uk")).map(row).join("")).join("")}</table></div></div>`:`<div class=card style="border-color:var(--ok)"><b>🎉 Усе просканували!</b><p class=mu>Натисніть «Завершити», щоб закрити сесію.</p></div>`}
-  ${done.length?`<details class=card><summary><b>Відскановані (${done.length})</b></summary><div class=ch><table>${[...done].sort((a,b)=>Date.parse(b.lastInv)-Date.parse(a.lastInv)).map(d=>`<tr><td>${KINDS[d.kind].icon} <a href="#/d/${esc(d.id)}">${esc(dname(d))}</a></td><td class=mu>${esc(d.loc||"")}</td><td class=mu>${dtime(Date.parse(d.lastInv))}</td></tr>`).join("")}</table></div></details>`:""}`;
+  const LN=d=>d.loc||"Без розташування",q=F.q.trim().toLowerCase(),fl=F.status||"";
+  const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"щойно":m<60?m+" хв тому":m<1440?Math.round(m/60)+" год тому":dtime(t)};
+  const locs={};all.forEach(d=>{(locs[LN(d)]??=[]).push(d)});
+  const locDone=Object.values(locs).filter(v=>v.every(invDone)).length,nLoc=Object.keys(locs).length;
+  const last=[...done].sort((x,y)=>Date.parse(y.lastInv)-Date.parse(x.lastInv))[0];
+  const R=38,C=2*Math.PI*R;
+  const ring=`<svg viewBox="0 0 92 92" class=ivr role=img aria-label="Виконано ${pct}%"><circle cx=46 cy=46 r=${R} class=ivr0 /><circle cx=46 cy=46 r=${R} class=ivr1 stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-pct/100)).toFixed(1)}" transform="rotate(-90 46 46)" /><text x=46 y=46 text-anchor=middle class=ivrt>${pct}%</text><text x=46 y=62 text-anchor=middle class=ivrs>${done.length} з ${all.length}</text></svg>`;
+  const tm=d=>{const t=Date.parse(d.lastInv);return isNaN(t)?"":new Date(t).toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"})};
+  const it=d=>invDone(d)?`<div class="ivi ok"><a href="#/d/${esc(d.id)}">${esc(dname(d))}<small>відскановано ${tm(d)}</small></a><span aria-label="Перевірено">✓</span></div>`
+    :`<div class=ivi><a href="#/d/${esc(d.id)}">${esc(dname(d))}<small>${esc(d.tag?"№ "+d.tag:"без тегу")}</small></a><button data-a=invmark data-id="${esc(d.id)}" title="Відмітити вручну">Відмітити</button></div>`;
+  const match=d=>!q||[dname(d),d.tag,d.sn,LN(d)].join(" ").toLowerCase().includes(q);
+  const cards=Object.entries(locs).map(([k,v])=>{const dn=v.filter(invDone).length,full=dn===v.length,
+      sh=v.filter(d=>(q?match(d)||k.toLowerCase().includes(q):true)&&(fl==="every"||(fl==="done"?invDone(d):!invDone(d)))).sort((x,y)=>invDone(x)-invDone(y)||dname(x).localeCompare(dname(y),"uk"));
+      return {k,v,dn,full,sh}})
+    .filter(c=>c.sh.length||(!q&&fl===""&&c.full)||(q&&c.k.toLowerCase().includes(q)))
+    .sort((x,y)=>x.full-y.full||x.k.localeCompare(y.k,"uk"));
+  const card=c=>`<div class="card ivc${c.full?" ivf":""}"><div class=rch><b>${esc(c.k)}</b><span class=mu style="margin-left:auto">${c.dn} з ${c.v.length}${c.full?" · готово ✓":""}</span></div><div class=rpb><span style="width:${Math.round(c.dn/c.v.length*100)}%;background:var(--ok)"></span></div>
+    ${c.full&&fl===""&&!q?`<p class=mu style="margin:8px 0 0">Усі пристрої на місці.</p>`:c.sh.map(it).join("")}</div>`;
+  const chip=(v,t,n)=>`<button data-a=skf data-sf=${v} class="skch${(fl===(v==="all"?"":v))?" on":""}">${t} <b>${n}</b></button>`;
+  return head+`<div class="card ivtop">${ring}<div style="min-width:0">
+  <div class=row style="margin:0"><button class=p data-a=scan data-m=inv>📷 Сканувати</button><button data-a=invend>■ Завершити</button></div>
+  <div class=rst style="margin:12px 0 6px"><div><b style="color:var(--ok)">${done.length}</b><span>відскановано</span></div><div><b style="color:${left.length?"var(--er)":"var(--ok)"}">${left.length}</b><span>ще сканувати</span></div><div><b>${locDone} з ${nLoc}</b><span>місць завершено</span></div></div>
+  <div class=mu>Почато ${dtime(S.inv.start)}${last?` · останнє: ${esc(dname(last))}, ${esc(LN(last))}, ${ago(Date.parse(last.lastInv))}`:""}</div></div></div>
+  ${left.length?"":`<div class=card style="border-color:var(--ok)"><b>🎉 Усе просканували!</b><p class=mu>Натисніть «Завершити», щоб закрити сесію.</p></div>`}
+  <div class="card skbar"><input id=q placeholder="Пошук пристрою або місця" value="${esc(F.q)}" aria-label="Пошук">${chip("all","Не проскановані",left.length)}${chip("done","Проскановані",done.length)}${chip("every","Усі",all.length)}</div>
+  ${cards.length?`<div class=ivg>${cards.map(card).join("")}</div>`:`<p class=mu>${fl==="done"?"Ще нічого не відскановано.":"Нічого не знайдено."}</p>`}`;
 }
 async function markScanned(d,manual){
   if(!isAdmin()||!S.inv)return {ok:false,msg:"Сесія інвентаризації не розпочата"};
