@@ -156,6 +156,14 @@ dialog::backdrop{background:rgba(10,11,16,.55)}
 .scs{margin-top:10px;font-weight:600;min-height:22px}.scs.ok{color:var(--ok)}.scs.bad{color:var(--er)}
 details.card summary{cursor:pointer}
 @page{margin:8mm}
+.rk{display:flex;gap:34px;flex-wrap:wrap}.rk div{display:flex;flex-direction:column}.rk .mu{font-size:13px}.rk b{font-size:24px}
+.chs{width:100%;height:auto;display:block}.chs .cg{stroke:var(--bd);stroke-width:1}.chs .ct,.dn .ct{fill:var(--mu);font-size:11px}
+.chs .cl{fill:none;stroke:var(--ac);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.chs .ca{fill:var(--ac);opacity:.12}
+.chs .cd{fill:var(--ac);stroke:var(--card);stroke-width:2;opacity:0}.chs .hp:hover .cd{opacity:1}.dn .dv1{fill:var(--tx);font-size:26px;font-weight:600}
+.dn{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:8px}.lg{flex:1;min-width:160px;display:grid;gap:6px}
+.lgi{display:grid;grid-template-columns:12px 1fr auto 40px;gap:8px;align-items:center;font-size:14px}.lgi i{width:12px;height:12px;border-radius:3px}.lgi .mu{text-align:right;font-size:12px}
+.dbs{display:grid;gap:9px;margin-top:10px}.db{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 28px;gap:10px;align-items:center;color:var(--tx);text-decoration:none;font-size:14px}
+.db span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.db div{height:10px;background:var(--bg);border-radius:5px}.db i{display:block;height:10px;background:var(--ac);border-radius:5px}.db b{text-align:right}.db:hover span{text-decoration:underline}
 @media print{
  body{background:#fff!important;padding:0!important}
  #side,.noprint,dialog{display:none!important}
@@ -955,14 +963,49 @@ function worksInRange(){
 }
 function reports(){
   const ws=worksInRange();
-  const sum=ws.reduce((a,e)=>a+num(e.cost),0);
-  const grp=fn=>{const m={};ws.forEach(e=>{const k=fn(e)||"—",o=m[k]||(m[k]={n:0,s:0});o.n++;o.s+=num(e.cost)});return Object.entries(m).sort((a,b)=>b[1].s-a[1].s)};
-  const gt=(title,rows)=>`<div class=card><b>${title}</b><div class=ch><table><tr><th></th><th>Робіт</th><th>Сума</th></tr>${rows.map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n}</td><td>${uah(o.s)}</td></tr>`).join("")||"<tr><td class=mu>Немає даних</td></tr>"}</table></div></div>`;
+  const sum=ws.reduce((a,e)=>a+num(e.cost),0),hasCost=ws.some(e=>num(e.cost)>0);
+  const nDev=new Set(ws.map(e=>e.did)).size;
   return ph("Звіти","📈","Роботи та витрати за період")+
   `<div class="card row noprint"><div>${fld("Від","r1",R.from,"date","data-r=from")}</div><div>${fld("До","r2",R.to,"date","data-r=to")}</div><div>${sel("Тип","r3",[["","Усі"],["printer","Принтери"],["laptop","Ноутбуки"]],R.kind,"data-r=kind")}</div><button data-a=print>🖨 Друк</button><button data-a=expw>⬇ Excel (CSV)</button></div>
-  <div class=kg><div class=kt><span class=mu>Робіт</span><b>${ws.length}</b></div><div class="kt k3"><span class=mu>Витрати</span><b>${uah(sum)}</b></div><div class="kt k2"><span class=mu>Середня вартість</span><b>${ws.length?uah(sum/ws.length):"—"}</b></div></div>
-  <div class=grid2>${gt("За пристроями",grp(e=>dname(dv(e.did))+(dv(e.did)&&dv(e.did).tag?" ("+dv(e.did).tag+")":"")))}${gt("За відповідальними",grp(e=>e.resp))}</div>
-  ${isAdmin()?costAnalytics(ws,sum):""}<div class=card><b>Усі роботи</b><div class=ch><table><tr><th>Дата</th><th>Пристрій</th><th>Робота</th><th>Відповідальний</th><th>Сума</th></tr>${ws.map(e=>`<tr><td>${fmt(e.date)}</td><td><a href="#/d/${esc(e.did)}">${esc(dname(dv(e.did)))}</a></td><td>${esc(e.text)}</td><td>${esc(e.resp||"—")}</td><td>${e.cost?uah(e.cost):""}</td></tr>`).join("")||"<tr><td class=mu colspan=5>Немає робіт за цей період</td></tr>"}</table></div></div>`;
+  <div class=card><div class=rk><div><span class=mu>Робіт</span><b>${ws.length}</b></div><div><span class=mu>Пристроїв</span><b>${nDev}</b></div><div><span class=mu>Витрати</span><b>${uah(sum)}</b></div></div>${timeChart(ws)}</div>
+  <div class=grid2><div class=card><b>Типи робіт</b>${typeDonut(ws)}</div><div class=card><b>Роботи за пристроями</b>${devBars(ws)}</div></div>
+  <div class=card><b>Усі роботи</b><div class=ch><table><tr><th>Дата</th><th>Пристрій</th><th>Робота</th><th>Виконав</th>${hasCost?"<th>Сума</th>":""}</tr>${ws.map(e=>`<tr><td>${fmt(e.date)}</td><td><a href="#/d/${esc(e.did)}">${esc(dname(dv(e.did)))}</a></td><td>${esc(e.text)}</td><td class=mu>${esc(author(e))}</td>${hasCost?`<td>${e.cost?uah(e.cost):""}</td>`:""}</tr>`).join("")||`<tr><td class=mu colspan=5>Немає робіт за цей період</td></tr>`}</table></div></div>`;
+}
+/* ---------- графіки звітів (SVG, без бібліотек) ---------- */
+const CH_COL=["#3B6FE8","#F47230","#00B894","#F2A600","#EE7FAC","#6A4CE2"],CH_OTHER="#9CA3AF";
+// роботи по днях (або по тижнях, якщо період довший за 45 днів)
+function timeChart(ws){
+  const d0=new Date(R.from+"T00:00:00Z"),d1=new Date(R.to+"T00:00:00Z"),days=Math.round((d1-d0)/864e5)+1;
+  if(!(days>0))return "";
+  const step=days>45?7:1,n=Math.ceil(days/step),cnt=Array(n).fill(0);
+  ws.forEach(e=>{const i=Math.floor((new Date(e.date+"T00:00:00Z")-d0)/864e5/step);if(i>=0&&i<n)cnt[i]++});
+  const lab=i=>{const t=new Date(d0.getTime()+i*step*864e5);return String(t.getUTCDate()).padStart(2,"0")+"."+String(t.getUTCMonth()+1).padStart(2,"0")};
+  const W=innerWidth<640?380:700,H=innerWidth<640?200:180,L=28,B=22,T=10,mx=Math.max(2,...cnt),top=Math.ceil(mx/2)*2;
+  const x=i=>L+(n===1?(W-L)/2:i*(W-L-6)/(n-1)),y=v=>T+(H-T-B)*(1-v/top);
+  const pts=cnt.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1));
+  const grid=[0,top/2,top].map(v=>`<line x1=${L} x2=${W} y1=${y(v)} y2=${y(v)} class=cg /><text x=${L-6} y=${y(v)+4} text-anchor=end class=ct>${v}</text>`).join("");
+  const ticks=n<=1?[0]:W<500?[0,Math.round((n-1)/2),n-1]:[0,Math.round((n-1)/4),Math.round((n-1)/2),Math.round(3*(n-1)/4),n-1];
+  const xl=[...new Set(ticks)].map(i=>`<text x=${x(i)} y=${H-4} text-anchor=${n>1&&i===0?"start":n>1&&i===n-1?"end":"middle"} class=ct>${lab(i)}</text>`).join("");
+  const hit=cnt.map((v,i)=>{const w=(W-L)/n;return `<g class=hp><rect x=${x(i)-w/2} y=${T} width=${w} height=${H-T-B} fill=transparent /><circle cx=${x(i)} cy=${y(v)} r=4 class=cd /><title>${lab(i)}${step>1?" (тиждень)":""}: ${v} роб.</title></g>`}).join("");
+  return `<div class=mu style="margin:12px 0 4px;font-size:13px">Роботи ${step>1?"по тижнях":"по днях"}</div><svg viewBox="0 0 ${W} ${H}" class=chs role=img aria-label="Графік робіт ${step>1?"по тижнях":"по днях"} за період">${grid}<polygon points="${x(0)},${y(0)} ${pts.join(" ")} ${x(n-1)},${y(0)}" class=ca /><polyline points="${pts.join(" ")}" class=cl />${xl}${hit}</svg>`;
+}
+// кільце: типи робіт (до 6 + «Інше»)
+function typeDonut(ws){
+  if(!ws.length)return "<p class=mu>Немає даних</p>";
+  const m={};ws.forEach(e=>{const k=(e.sub||"Інше").trim()||"Інше";m[k]=(m[k]||0)+1});
+  let l=Object.entries(m).sort((a,b)=>b[1]-a[1]);
+  if(l.length>6){const rest=l.slice(5).reduce((a,x)=>a+x[1],0);l=[...l.slice(0,5),["Інше",rest]]}
+  const tot=ws.length,r=52,C=2*Math.PI*r;let off=0;
+  const arcs=l.map(([k,v],i)=>{const len=C*v/tot,col=k==="Інше"?CH_OTHER:CH_COL[i%6];const g=l.length>1?Math.min(2,len/3):0;const s=`<circle cx=70 cy=70 r=${r} fill=none stroke="${col}" stroke-width=18 stroke-dasharray="${(len-g).toFixed(2)} ${(C-len+g).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 70 70)"><title>${esc(k)}: ${v}</title></circle>`;off+=len;return s}).join("");
+  const leg=l.map(([k,v],i)=>`<div class=lgi><i style="background:${k==="Інше"?CH_OTHER:CH_COL[i%6]}"></i><span>${esc(k)}</span><b>${v}</b><span class=mu>${Math.round(v/tot*100)}%</span></div>`).join("");
+  return `<div class=dn><svg viewBox="0 0 140 140" width=140 height=140 role=img aria-label="Кільцева діаграма типів робіт">${arcs}<text x=70 y=68 text-anchor=middle class=dv1>${tot}</text><text x=70 y=86 text-anchor=middle class=ct>робіт</text></svg><div class=lg>${leg}</div></div>`;
+}
+// стовпці: роботи за пристроями (топ-8)
+function devBars(ws){
+  const m={};ws.forEach(e=>{m[e.did]=(m[e.did]||0)+1});
+  const l=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=l.length?l[0][1]:1;
+  if(!l.length)return "<p class=mu>Немає даних</p>";
+  return `<div class=dbs>${l.map(([id,v])=>{const d=dv(id);return `<a class=db href="#/d/${esc(id)}"><span>${esc(dname(d))}${d&&d.tag?" ("+esc(d.tag)+")":""}${d&&d.loc?`<small class=mu> · ${esc(d.loc)}</small>`:""}</span><div><i style="width:${Math.max(4,v/mx*100)}%"></i></div><b>${v}</b></a>`}).join("")}</div>`;
 }
 function stockPage(){
   const ce=canEdit();
@@ -1319,17 +1362,6 @@ function counterTab(d){
   }
   const rows=[...l].reverse().map((c,i,arr)=>{const prev=arr[i+1];return `<tr><td>${fmt(c.date)}</td><td><b>${c.cnt}</b></td><td class=mu>${prev?"+"+(c.cnt-prev.cnt):""}</td><td class=mu>${esc(author(c))}</td></tr>`}).join("");
   return `<div class=card><div class=row style="margin-bottom:8px"><button class=p data-a=cntadd data-id="${esc(d.id)}">＋ Записати лічильник</button></div>${rate?`<p class=mu>Фактичне навантаження за записами: <b>≈ ${rate} стор./міс.</b>${loadOf(d)?` (у картці вказано ${loadOf(d)})`:""}</p>`:""}${chart||'<p class=mu>Для графіка потрібно щонайменше 2 записи. Записи додаються автоматично при зміні лічильника в картці чи в роботі, або кнопкою вище.</p>'}${l.length?`<div class=ch><table><tr><th>Дата</th><th>Стор.</th><th>Приріст</th><th>Хто</th></tr>${rows}</table></div>`:""}</div>`;
-}
-
-/* ---------- аналітика витрат (адмін) ---------- */
-function costAnalytics(ws,sum){
-  const grp=fn=>{const m={};ws.forEach(e=>{const k=fn(e)||"—";m[k]=(m[k]||0)+num(e.cost)});return Object.entries(m)};
-  const byM=grp(e=>e.date.slice(0,7)).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>[k.split("-").reverse().join("."),v]);
-  const byT=grp(e=>e.sub||"Інше").sort((a,b)=>b[1]-a[1]);
-  const byD=grp(e=>dname(dv(e.did))).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const byK=grp(e=>((dv(e.did)||{}).kind==="laptop")?"Ноутбуки":"Принтери").sort((a,b)=>b[1]-a[1]);
-  return `<h3 style="margin:18px 0 8px">Аналітика витрат <span class="tag g">лише адміни</span></h3><p class=mu>За обраний період: ${uah(sum)}. Враховуються лише роботи з вказаною вартістю.</p>
-  <div class=grid2><div class=card><b>За місяцями</b>${hbars(byM,uah)}</div><div class=card><b>За типом робіт</b>${hbars(byT,uah)}</div><div class=card><b>Найдорожчі пристрої (топ-5)</b>${hbars(byD,uah)}</div><div class=card><b>Принтери та ноутбуки</b>${hbars(byK,uah)}</div></div>`;
 }
 
 /* ---------- заявки на несправності ---------- */
