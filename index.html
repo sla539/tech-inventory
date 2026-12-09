@@ -234,6 +234,18 @@ a.sat:hover{transform:translateX(2px)}
 .ivi button{min-height:32px;padding:4px 12px;font-size:13px;flex:none}
 .ivi.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 10%,var(--card))}.ivi.ok small{color:var(--ok)}.ivi.ok>span{color:var(--ok);font-weight:700;font-size:16px}
 @media(max-width:520px){.ivtop{grid-template-columns:1fr;justify-items:center;text-align:center}.ivtop .row,.ivtop .rst{justify-content:center}.ivg{columns:1}}
+.usg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-bottom:12px}
+.usc{margin:0;border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}.usoff{opacity:.6}
+.usu{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.usav{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.usn{font-weight:600;font-size:15px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.uspill{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,var(--card))}
+.usr{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid var(--bd)}.usr b{font-weight:600}
+.usa{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}.usa select{width:auto;min-height:34px;padding:4px 8px}.usa button{min-height:34px;padding:5px 11px;font-size:13px}
+.uspend{border-radius:18px;border-color:color-mix(in srgb,var(--wr) 45%,var(--bd));background:color-mix(in srgb,var(--wr) 9%,var(--card))}
+.uspr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.usleg{border-radius:18px}.uslg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:10px}.uslg p{margin:6px 0 0;font-size:13px;color:var(--mu);line-height:1.45}
+@media(max-width:900px){.uslg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.uslg{grid-template-columns:1fr}}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
  body{background:#fff!important;padding:0!important}
@@ -1213,10 +1225,36 @@ function labels(){
   <div class=card><div class=ch><table>${ds.map(d=>`<tr class="lr ${LB.has(d.id)?"pick":""}"><td style="width:30px"><input type=checkbox data-lb="${esc(d.id)}" ${LB.has(d.id)?"checked":""}></td><td>${KINDS[d.kind].icon} ${esc(dname(d))}</td><td class=mu>${esc(d.tag||"без тегу")}</td><td class=mu>${esc(d.loc)}</td></tr>`).join("")||"<tr><td class=mu>Пристроїв немає</td></tr>"}</table></div></div>`;
 }
 function usersPage(){
-  const l=[...S.users].sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1)||a.email.localeCompare(b.email));
+  const l=[...S.users].sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1)||(a.name||a.email).localeCompare(b.name||b.email,"uk"));
   const main=u=>u.id===ADMIN_UID,self=u=>u.id===ME.uid,lock=u=>main(u)||self(u)||(!ME.sup&&u.role==="admin");
-  return ph("Користувачі","👤","Схвалення доступу й ролі: перегляд, технік, адмін")+(ME.sup?`<div class=row style="margin-bottom:10px"><button class=p data-a=usernew>＋ Створити обліковий запис</button></div>`:"")+
-  `<div class=card><div class=ch><table>${l.map(u=>`<tr><td>${esc(u.name)}<div class=mu>${esc(u.email)}</div></td><td>${lock(u)?`<span class=tag>${ROLES[u.role]||u.role}</span>`:`<select data-ur="${esc(u.id)}">${Object.entries(ROLES).filter(([k])=>ME.sup||k!=="admin").map(([k,v])=>`<option value=${k} ${u.role===k?"selected":""}>${v}</option>`).join("")}</select>`}</td><td>${u.active?'<span class="tag o">активний</span>':'<span class="tag e">вимкнений</span>'}</td><td>${lock(u)?"":`<button data-a=tgl data-id="${esc(u.id)}">${u.active?"⏸ Вимкнути":"▶ Увімкнути"}</button>${ME.sup?`<button data-a=pwr data-id="${esc(u.id)}" title="Надіслати лист для зміни пароля">✉ Пароль</button>`:""}`}</td></tr>`).join("")}</table></div></div><p class=mu>Нові користувачі реєструються самі й отримують статус «очікує». Призначте їм роль, щоб відкрити доступ.${ME.sup?"":" Роль «адмін» надає й знімає лише головний адміністратор."}</p>`;
+  const pend=l.filter(u=>u.role==="pending"&&u.active),rest=l.filter(u=>!(u.role==="pending"&&u.active));
+  const month=today().slice(0,7);
+  const ini=u=>String(u.name||u.email||"?").split(/[\s@.]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+  const RC={admin:"#8B5CF6",tech:"var(--ok)",viewer:"var(--ac)",pending:"var(--wr)"};
+  const col=u=>u.active?(RC[u.role]||"var(--mu)"):"var(--mu)";
+  const mine=(x,u)=>x.by===u.email||(!!u.name&&x.who===u.name);
+  const works=u=>S.events.filter(e=>e.type==="work"&&String(e.date).slice(0,7)===month&&mine(e,u)).length;
+  const lastAct=u=>{const t=Math.max(0,...S.audit.filter(x=>mine(x,u)).map(x=>x.ts||0),...S.events.filter(e=>mine(e,u)).map(e=>e.ts||0));return t?dtime(t):"—"};
+  const roleSel=u=>lock(u)?`<span class=uspill style="--c:${col(u)}">${esc(ROLES[u.role]||u.role)}</span>`:`<select data-ur="${esc(u.id)}" aria-label="Роль: ${esc(u.name||u.email)}">${Object.entries(ROLES).filter(([k])=>ME.sup||k!=="admin").map(([k,v])=>`<option value=${k} ${u.role===k?"selected":""}>${v}</option>`).join("")}</select>`;
+  const acts=u=>lock(u)?"":`<button data-a=tgl data-id="${esc(u.id)}">${u.active?"⏸ Вимкнути":"▶ Увімкнути"}</button>${ME.sup?`<button data-a=pwr data-id="${esc(u.id)}" title="Надіслати лист для зміни пароля">✉ Пароль</button>`:""}`;
+  const card=u=>`<div class="card usc${u.active?"":" usoff"}"><div class=usu><div class=usav style="--c:${col(u)}">${esc(ini(u))}</div><div style="min-width:0"><div class=usn>${esc(u.name||"без імені")}${lock(u)?"":`<span class=uspill style="--c:${col(u)}">${esc(ROLES[u.role]||u.role)}</span>`}${main(u)?'<span class=uspill style="--c:#8B5CF6">головний</span>':""}${self(u)?'<span class=uspill style="--c:var(--mu)">це Ви</span>':""}</div><div class=mu style="overflow-wrap:anywhere">${esc(u.email)} · ${u.active?'<span style="color:var(--ok)">активний</span>':'<span style="color:var(--er)">вимкнений</span>'}</div></div></div>
+    <div class=usr><span class=mu>Робіт за місяць</span><b>${works(u)}</b></div><div class=usr><span class=mu>Остання дія</span><b>${lastAct(u)}</b></div>
+    <div class=usa>${roleSel(u)}${acts(u)}</div></div>`;
+  const n=k=>S.users.filter(k).length;
+  const kc=(t,v,cls,c)=>`<div class="rpc${cls||""}"><div class=rpt>${t}</div><div class=rpv${c?` style="color:${c}"`:""}>${v}</div></div>`;
+  const qb=(u,r,t)=>`<button data-a=uset data-id="${esc(u.id)}" data-r=${r}>${t}</button>`;
+  return ph("Користувачі","👤","Схвалення доступу й ролі: перегляд, технік, адмін")+
+  `<div class=rpg>${kc("Усього",S.users.length," hi")}${kc("Активні",n(u=>u.active&&u.role!=="pending"))}${kc("Очікують",pend.length,"",pend.length?"var(--wr)":"")}${kc("Адміни",n(u=>u.role==="admin"&&u.active))}</div>
+  ${pend.length?`<div class="card uspend"><b>🕓 Очікують схвалення (${pend.length})</b>${pend.map(u=>`<div class=uspr><span><b>${esc(u.name||"без імені")}</b> <span class=mu>${esc(u.email)}${u.ts?" · "+dtime(u.ts):""}</span></span><span class=usa style="margin:0">${qb(u,"viewer","👁 Перегляд")}${qb(u,"tech","🛠 Технік")}<button data-a=tgl data-id="${esc(u.id)}" class=d>✕ Відхилити</button></span></div>`).join("")}</div>`:""}
+  ${ME.sup?`<div class=row style="margin-bottom:10px"><button class=p data-a=usernew>＋ Створити обліковий запис</button></div>`:""}
+  <div class=usg>${rest.map(card).join("")||"<p class=mu>Користувачів ще немає</p>"}</div>
+  <div class="card usleg"><b>Що може кожна роль</b><div class=uslg>
+  <div><span class=uspill style="--c:var(--ac)">перегляд</span><p>Бачить техніку, склад, заявки й звіти. Створює заявки про несправність.</p></div>
+  <div><span class=uspill style="--c:var(--ok)">технік</span><p>Усе, що перегляд, а також: додає й редагує техніку, записує роботи, видача/прийом, склад, етикетки, статуси заявок.</p></div>
+  <div><span class=uspill style="--c:#8B5CF6">адмін</span><p>Усе, що технік, а також: користувачі, інвентаризація, графік ТО, журнал, видалення файлів і матеріалів, виконавець заявки.</p></div>
+  <div><span class=uspill style="--c:#8B5CF6">головний</span><p>Видалення пристроїв, заявок і подій, призначення адмінів, створення облікових записів.</p></div>
+  </div></div>
+  <p class=mu>Нові користувачі реєструються самі й отримують статус «очікує». Призначте їм роль, щоб відкрити доступ.</p>`;
 }
 function authHtml(){
   const box=h=>`<div class="card auth"><div style="text-align:center;font-weight:700;font-size:18px;margin-bottom:6px">${esc(SITE_NAME)}</div>${h}</div>`;
@@ -1327,7 +1365,7 @@ document.addEventListener("click",async e=>{
   /* усе нижче потребує прав */
   const needEdit=["adds","edits","saves","stp","stm","add","savedev","co","ci","st","wk","inv","lab","edit","saveco","saveci","savest","savewk","lball","lbnone","lbprint","labprint"];
   if(needEdit.includes(a)&&!canEdit())return alert("Ця дія доступна лише техніку або адміністратору.");
-  if(["tgl","dels","imp","delf"].includes(a)&&!isAdmin())return alert("Ця дія доступна лише адміністратору.");
+  if(["tgl","uset","dels","imp","delf"].includes(a)&&!isAdmin())return alert("Ця дія доступна лише адміністратору.");
   if(a==="del"&&!isSup())return alert("Видалити пристрій може лише головний адміністратор.");
   const dev=id?dv(id):null;
   try{
@@ -1442,6 +1480,7 @@ document.addEventListener("click",async e=>{
     await sendPasswordResetEmail(auth,u.email);log("Пароль: лист скидання",u.email);
     alert("Лист надіслано на "+u.email+". Користувач сам задасть новий пароль за посиланням у листі (перевірте також «Спам»).");
   }
+  else if(a==="uset"){const u=S.users.find(x=>x.id===id),r=b.dataset.r;if(u&&ROLES[r]&&r!=="admin"&&id!==ADMIN_UID&&id!==ME.uid&&u.role==="pending"){await setDoc(doc(fdb,"users",id),{role:r},{merge:true});log("Користувач: роль",(u.email||id)+" → "+ROLES[r])}}
   else if(a==="tgl"){const u=S.users.find(x=>x.id===id);if(u&&id!==ADMIN_UID&&id!==ME.uid&&(ME.sup||u.role!=="admin")){await setDoc(doc(fdb,"users",id),{active:!u.active},{merge:true});log("Користувач: "+(u.active?"вимкнено":"увімкнено"),u.email)}}
   }catch(x){fail(x)}
 });
