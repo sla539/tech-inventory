@@ -243,6 +243,7 @@ a.sat:hover{transform:translateX(2px)}
 .fcd{border-radius:18px}
 #nav button{display:flex;align-items:center;gap:0}
 .fh{font-size:12px;margin:5px 0 2px;line-height:1.35}.fh:empty{display:none}.fh.er{color:var(--er)}.fh.ok{color:var(--ok)}
+.ikr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd);flex-wrap:wrap}.ikr .sks button{min-width:44px}.sks button.on{background:var(--ac2);color:var(--ac);font-weight:700}.sks button:disabled{opacity:.35}
 input.fbad{border-color:var(--er)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--er) 18%,transparent)}input.fok{border-color:var(--ok)!important}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
@@ -744,7 +745,7 @@ const S={devices:[],events:[],users:[],files:[],stock:[],requests:[],audit:[],co
 const LOADED={dev:false,stk:false};
 let ME=null,ST="load",ERR="",REG=null,NOPROF=false,started=false,TAB="info",lastKey="";
 const freshF=()=>({q:"",status:"",loc:"",resp:"",model:""});
-let F=freshF(),LB=new Set(),R={from:"",to:"",kind:""},RQF="open";
+let F=freshF(),LB=new Set(),R={from:"",to:"",kind:""},RQF="open",SK_STEP=1;
 
 /* ---------- утиліти ---------- */
 const $=s=>document.querySelector(s);
@@ -1212,9 +1213,10 @@ function stockPage(){
   const fq=v=>String(Math.round(num(v)*100)/100).replace(".",",");
   // o.title — текст (екранується тут), o.label — уже готовий безпечний HTML, o.bar — число 0..100
   const item=(x,o={})=>{const {k}=pc(x),c=CLR[k],lo=num(x.qty)<=num(x.min),bar=Math.round(Math.max(0,Math.min(100,num(o.bar))));
-    return `<div class=ski><span class=skd style="background:${c?c[1]:"var(--mu)"}"></span><span class=skn title="${esc(o.title??x.name)}">${o.label??(c?c[0]:esc(x.name))}</span><span class=skq${lo&&isR(x)?" style='color:var(--er)'":""}>${fq(x.qty)}</span>${ce?`<span class=sks><button data-a=stm data-id="${esc(x.id)}" aria-label="Списати 1: ${esc(x.name)}" title="Списати 1">−</button><button data-a=stp data-id="${esc(x.id)}" aria-label="Додати 1: ${esc(x.name)}" title="Додати 1">+</button><button data-a=edits data-id="${esc(x.id)}" aria-label="Редагувати ${esc(x.name)}" title="Редагувати">✎</button></span>`:""}
+    return `<div class=ski><span class=skd style="background:${c?c[1]:"var(--mu)"}"></span><span class=skn title="${esc(o.title??x.name)}">${o.label??(c?c[0]:esc(x.name))}</span><span class=skq${lo&&isR(x)?" style='color:var(--er)'":""}>${fq(x.qty)}</span>${ce?`<span class=sks><button data-a=stm data-id="${esc(x.id)}" aria-label="Списати ${fq(SK_STEP)}: ${esc(x.name)}" title="Списати ${fq(SK_STEP)}">−</button><button data-a=stp data-id="${esc(x.id)}" aria-label="Додати ${fq(SK_STEP)}: ${esc(x.name)}" title="Додати ${fq(SK_STEP)}">+</button><button data-a=edits data-id="${esc(x.id)}" aria-label="Редагувати ${esc(x.name)}" title="Редагувати">✎</button></span>`:""}
     <div class=skb><span style="width:${bar}%;background:${c?c[1]:"var(--ac)"}"></span></div></div>`};
-  const month=today().slice(0,7),wo=isAdmin()?S.audit.filter(x=>x.act==="Склад: −1"&&(x.by==="адміністратор"||S.users.some(u=>u.email===x.by&&["tech","admin"].includes(u.role)))&&ymd(new Date(x.ts)).slice(0,7)===month).length:null;
+  const month=today().slice(0,7),woAmt=x=>x.act==="Склад: списання"?[...String(x.text).matchAll(/× ([\d,]+)/g)].reduce((a,m)=>a+num(m[1].replace(",",".")),0):/^Склад: −[\d,]+$/.test(x.act)?num(x.act.slice(8).replace(",",".")):0,
+    wo=isAdmin()?S.audit.filter(x=>(x.by==="адміністратор"||S.users.some(u=>u.email===x.by&&["tech","admin"].includes(u.role)))&&ymd(new Date(x.ts)).slice(0,7)===month).reduce((a,x)=>a+woAmt(x),0):null;
   const kc=(t,v,sub,cls)=>`<div class="rpc${cls||""}"><div class=rpt>${t}</div><div class=rpv>${v}</div><div class=rps>${sub}</div></div>`;
   const chip=(v,t,n)=>`<button data-a=skf data-sf=${v} class="skch${fl===v?" on":""}">${t}${n!=null?` <b>${n}</b>`:""}</button>`;
   return ph("Склад","📦","Витратні матеріали та їхні залишки")+
@@ -1222,10 +1224,11 @@ function stockPage(){
   ${kc("Позицій",l.length,`${rep.length} замінників · ${org.length} оригінал`," hi")}
   ${kc("Мало замінників",lowN,lowN?esc(rep.filter(s=>num(s.qty)<=num(s.min)).map(s=>s.name).slice(0,3).join(", ")):"запас у нормі")}
   ${kc("Одиниць на складі",fq(l.reduce((a,x)=>a+num(x.qty),0)),`оригінал ${fq(org.reduce((a,x)=>a+num(x.qty),0))} · замінники ${fq(rep.reduce((a,x)=>a+num(x.qty),0))}`)}
-  ${wo!=null?kc("Списано за місяць",wo,"разів «−1» у журналі"):kc("Серій",new Set([...rep,...org].map(x=>pc(x).ser.toLowerCase())).size,"груп матеріалів")}
+  ${wo!=null?kc("Списано за місяць",fq(wo),"одиниць: «−» і списання із заявок"):kc("Серій",new Set([...rep,...org].map(x=>pc(x).ser.toLowerCase())).size,"груп матеріалів")}
   </div>
   <div class="card skbar"><input id=q placeholder="Пошук: 103, E0019, BK…" value="${esc(F.q)}" aria-label="Пошук матеріалу">
   ${chip("all","Усі")}${chip("o","Оригінал",org.length)}${chip("r","Замінники",rep.length)}${chip("low","Мало",lowN)}
+  ${ce?`<span class=mu style="margin-left:6px">Крок − / +:</span><span class=sks role=group aria-label="Крок">${[0.25,0.5,0.75,1].map(v=>`<button type=button data-a=skstep data-p="${v}" class="${SK_STEP===v?"on":""}">${fq(v)}</button>`).join("")}</span>`:""}
   <span style="flex:1"></span>${ce?`<button class=p data-a=adds>＋ Матеріал</button>`:""}<button data-a=exps>⬇ Excel (CSV)</button></div>
   ${l.length?`<div class=sk2>${[["Оригінал",org,false],["Замінники",rep,true]].filter(c=>fl==="all"||(fl==="low"?c[2]:(fl==="r")===c[2])).map(([t,arr,r])=>{const v=arr.filter(show),mx=SK_FULL;
     return `<div class="card skc"><div class=rch><b>${t}</b><span class=mu>${v.length} позицій</span></div>${v.map(x=>{const fd=fits(pc(x).ser),mods=[...new Set(fd.map(d=>d.model))];return item(x,{title:mods.length?"Підходить до: "+mods.join(", "):x.name,label:esc(String(x.name).replace(/^epson\s+/i,""))+(/\bTT\b/.test(x.name)?' <span class="tag g">термотрансферне</span>':""),bar:num(x.qty)/mx*100})}).join("")||'<p class=mu style="margin-top:12px">Нічого не знайдено.</p>'}</div>`}).join("")}</div>`:"<p class=mu>Матеріалів ще немає</p>"}
@@ -1380,6 +1383,7 @@ document.addEventListener("click",async e=>{
     if(!confirm("Видалити фото моделі «"+dv0.model+"»? Воно зникне в усіх пристроях цієї моделі."))return;
     try{await deleteDoc(doc(fdb,"models",modelKey(dv0.model)));log("Фото моделі: видалення",dv0.model)}catch(x){fail(x)}return}
   if(a==="skf"){F.status=b.dataset.sf==="all"?"":b.dataset.sf;render();return}
+  if(a==="skstep"){SK_STEP=[0.25,0.5,0.75,1].includes(num(b.dataset.p))?num(b.dataset.p):1;render();return}
   if(a==="expd"||a==="exps"||a==="expw"){if(!canView())return;a==="expd"?exportDevices(b.dataset.k):a==="exps"?exportStock():exportWorks();return}
   /* усе нижче потребує прав */
   const needEdit=["adds","edits","saves","stp","stm","add","savedev","co","ci","st","wk","inv","lab","edit","saveco","saveci","savest","savewk","lball","lbnone","lbprint","labprint"];
@@ -1476,9 +1480,9 @@ document.addEventListener("click",async e=>{
   else if(a==="dels"){if(confirm("Видалити матеріал?")){const s0=S.stock.find(x=>x.id===id);await deleteDoc(doc(fdb,"stock",id));log("Склад: видалення",s0?s0.name:id);d.close()}}
   else if(a==="stp"||a==="stm"){
     const s=S.stock.find(x=>x.id===id);if(!s)return;
-    const q=Math.max(0,Math.round((num(s.qty)+(a==="stp"?1:-1))*100)/100);
+    const st=SK_STEP,q=Math.max(0,Math.round((num(s.qty)+(a==="stp"?st:-st))*100)/100);
     if(q===num(s.qty))return;
-    await setDoc(doc(fdb,"stock",id),{qty:q},{merge:true});log("Склад: "+(a==="stp"?"+1":"−1"),s.name+" → "+q);
+    await setDoc(doc(fdb,"stock",id),{qty:q},{merge:true});log("Склад: "+(a==="stp"?"+":"−")+fq2(st),s.name+" → "+fq2(q));
   }
   else if(a==="imp"){
     if(!LOADED.dev||!LOADED.stk)return alert("Дані ще завантажуються, зачекайте кілька секунд.");
@@ -1660,8 +1664,33 @@ function requestsPage(){
   return ph("Заявки","⚠️","Повідомлення про несправності")+
   `<div class=row style="margin-bottom:10px"><button class=p data-a=rqnew>＋ Нова заявка</button></div>
   <div class=chips>${chips.map(c=>`<button data-rf="${c[0]}" class="${RQF===c[0]?"on":""}">${c[1]} <span>${cnt(c[0])}</span></button>`).join("")}</div>
-  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${authorH(r)} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isSup()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
+  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${authorH(r)} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${r.used?`<div class=mu style="margin-top:6px">💧 Списано: <b>${esc(r.used)}</b></div>`:""}${ce&&inkPr(d)&&r.status!=="відхилено"?`<div class=row style="margin-top:10px"><button data-a=ink data-id="${esc(r.id)}">💧 Списати фарбу</button></div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isSup()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
 }
+/* ---------- списання фарби із заявки (лише струменеві принтери з чорнилом; тонерні — ні) ---------- */
+const isInkS=s=>isR(s)||/\bepson\b/i.test(s.name);
+const inkFor=d=>d&&d.kind==="printer"?compat(d).filter(isInkS):[];
+const inkPr=d=>!!d&&d.kind==="printer"&&(/\bepson\b/i.test(d.model||"")||inkFor(d).length>0);
+const INK_P=[0,0.25,0.5,0.75,1];
+const fq2=v=>String(Math.round(num(v)*100)/100).replace(".",",");
+const inkName=n=>String(n).replace(/^epson\s+/i,"");
+let INK=null;
+function inkRows(){
+  const r=S.requests.find(x=>x.id===INK.rid),d=r&&dv(r.did),l=inkFor(d);
+  if(!l.length)return `<p class=mu>На складі немає фарби, що підходить за полем «Картридж»${d&&d.cart?" ("+esc(d.cart)+")":""}.</p>`;
+  return l.map(s=>{const p=INK.pick[s.id]||0,q=num(s.qty),left=Math.max(0,Math.round((q-p)*100)/100);
+    return `<div class=ikr><div><b>${esc(inkName(s.name))}</b> ${isR(s)?'<span class="tag g">замінник</span>':'<span class="tag">оригінал</span>'}<div class=mu>${q>0?`на складі ${fq2(q)} → лишиться <b>${fq2(left)}</b>`:'<span style="color:var(--er)">немає на складі</span>'}</div></div>
+    <div class=sks>${INK_P.map(v=>`<button type=button data-a=inkp data-s="${esc(s.id)}" data-p="${v}" class="${p===v?"on":""}" ${v>0&&v>q+1e-9?"disabled":""}>${v?fq2(v):"—"}</button>`).join("")}</div></div>`}).join("");
+}
+function inkSum(){const l=Object.entries(INK.pick).filter(x=>x[1]>0).map(([sid,p])=>{const s=S.stock.find(x=>x.id===sid);return s?inkName(s.name)+" × "+fq2(p):""}).filter(Boolean);return l.length?"Спишеться: "+l.join(", "):"Нічого не вибрано"}
+function formInk(rid){
+  const r=S.requests.find(x=>x.id===rid),d=r&&dv(r.did);if(!d)return;
+  INK={rid,pick:{}};
+  dlg(`<h3>Списати фарбу — ${esc(dname(d))}</h3><p class=mu>Підходять за полем «Картридж»: ${esc(d.cart||"—")}</p><div id=inkrows>${inkRows()}</div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type=checkbox id=ik1 checked style="width:auto"> Записати роботу «Заправка» в історію принтера</label>
+  <label style="display:flex;gap:8px;align-items:center"><input type=checkbox id=ik2 ${r.status==="виконано"?"":"checked"} style="width:auto"> Закрити заявку як «виконано»</label>
+  <div class=row style="margin-top:12px;align-items:center"><button class=p data-a=inksave>Списати</button><button data-a=x>Скасувати</button><span id=inksum class=mu>${inkSum()}</span></div>`);
+}
+
 function formRequest(did){
   const ds=[...S.devices].sort((a,b)=>(a.kind+a.model).localeCompare(b.kind+b.model,"uk"));
   dlg(`<h3>Повідомити про несправність</h3>${sel("Пристрій","q1",ds.map(d=>[d.id,KINDS[d.kind].icon+" "+dname(d)+(d.loc?" — "+d.loc:"")]),did||(ds[0]||{}).id)}${fld("Коротко, що сталося","q2","","text","maxlength=100")}<label for=q3>Подробиці</label><textarea id=q3 rows=3 maxlength=500></textarea><div class=row style="margin-top:12px"><button class=p data-a=rqsave>Надіслати</button><button data-a=x>Скасувати</button></div>`);
@@ -1822,7 +1851,7 @@ function formNewUser(){
 }
 
 /* ---------- обробники нових дій ---------- */
-const FEAT_ACTS=["scan","scx","scman","rqnew","rqsave","rqnote","rqdel","invstart","invend","invmark","mtadd","mtsave","mtdone","mtdsave","mtedit","mtdel","cntadd","cntsave","usernew","usersave","gen","copy"];
+const FEAT_ACTS=["scan","scx","scman","rqnew","rqsave","rqnote","rqdel","invstart","invend","invmark","mtadd","mtsave","mtdone","mtdsave","mtedit","mtdel","cntadd","cntsave","usernew","usersave","gen","copy","ink","inkp","inksave"];
 document.addEventListener("click",async e=>{
   const rf=e.target.closest("button[data-rf]");
   if(rf){RQF=rf.dataset.rf;render();return}
@@ -1846,6 +1875,31 @@ document.addEventListener("click",async e=>{
       const d0=dv(did);
       await addDoc(collection(fdb,"requests"),{did,title,text,status:"нова",note:"",by:byName(),who:whoName(),ts:Date.now(),upd:Date.now()});
       log("Заявка",dname(d0)+": "+title);dg.close();location.hash="#/requests";return;
+    }
+    if(a==="ink"){if(canEdit())formInk(id);return}
+    if(a==="inkp"){if(!INK)return;INK.pick[b.dataset.s]=num(b.dataset.p);$("#inkrows").innerHTML=inkRows();$("#inksum").textContent=inkSum();return}
+    if(a==="inksave"){
+      if(!canEdit()||!INK)return;
+      const r=S.requests.find(x=>x.id===INK.rid),d=r&&dv(r.did);if(!d)return;
+      const pick=Object.entries(INK.pick).filter(x=>x[1]>0);
+      if(!pick.length)return alert("Оберіть, яку фарбу і скільки списати");
+      b.disabled=true;
+      try{
+        const parts=[];
+        for(const [sid,p] of pick){const s=S.stock.find(x=>x.id===sid);if(!s)continue;
+          const q=Math.max(0,Math.round((num(s.qty)-p)*100)/100);
+          await setDoc(doc(fdb,"stock",sid),{qty:q},{merge:true});parts.push(inkName(s.name)+" × "+fq2(p))}
+        const txt=parts.join(", ");
+        log("Склад: списання",(dname(d)+": "+txt).slice(0,300));
+        const close=$("#ik2").checked&&r.status!=="виконано",work=$("#ik1").checked;
+        const u={used:((r.used?r.used+"; ":"")+txt).slice(0,300),upd:Date.now()};if(close)u.status="виконано";
+        await setDoc(doc(fdb,"requests",r.id),u,{merge:true});
+        if(close)log("Заявка: статус",r.title+" → виконано");
+        if(work){await patchDevice(d.id,{cdate:today(),cnt0:num(d.cnt)},[["work",("Заправка: "+txt+" (заявка: "+r.title+")").slice(0,300),{sub:"Заправка"}]]);if(num(d.cnt)>0)recCounter(d.id,num(d.cnt),today())}
+        else if(close)await addEvent(d.id,"work",("Заявка: "+r.title).slice(0,300),{sub:"За заявкою"});
+        INK=null;dg.close();
+      }catch(x){b.disabled=false;fail(x)}
+      return;
     }
     if(a==="rqnote"){
       if(!canEdit())return;
@@ -1950,7 +2004,7 @@ document.addEventListener("change",async e=>{
       if(r&&t.value==="виконано"&&r.status!=="виконано"&&dv(r.did)){
         const tx=("Заявка: "+r.title+(r.note?" — "+r.note:"")).slice(0,300);
         const dev=dv(r.did),refill=dev.kind==="printer"&&REFILL_RX.test([r.title,r.text,r.note].join(" "));
-        if(!S.events.some(e=>e.type==="work"&&e.did===r.did&&e.date===today()&&e.text===tx)){
+        if(!S.events.some(e=>e.type==="work"&&e.did===r.did&&e.date===today()&&(e.text===tx||(refill&&e.sub==="Заправка")))){
           // заявка про заправку/заміну картриджа → оновлюємо «Остання заміна/заправка»
           if(refill){await patchDevice(r.did,{cdate:today(),cnt0:num(dev.cnt)},[["work",tx,{sub:"Заправка"}]]);if(num(dev.cnt)>0)recCounter(r.did,num(dev.cnt),today())}
           else await addEvent(r.did,"work",tx,{sub:"За заявкою"});

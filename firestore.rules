@@ -244,7 +244,9 @@ service cloud.firestore {
       allow read: if canView();
       allow create: if canView() && okId(id) && validReq();
       allow update: if canEdit()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note','upd','exec'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note','upd','exec','used'])
+            // що списано зі складу за цією заявкою (текст для показу)
+            && (!('used' in request.resource.data) || (request.resource.data.used is string && request.resource.data.used.size() <= 300))
             // виконавця змінює лише адмін (за замовчуванням на сайті — DEFAULT_EXEC)
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['exec'])
                 || (isAdmin() && request.resource.data.exec is string && request.resource.data.exec.size() > 0 && request.resource.data.exec.size() <= 60))
@@ -261,7 +263,8 @@ service cloud.firestore {
       function actOk(a) {
         return a == 'Заявка'
           || (canEdit() && a in ['Редагування', 'Новий пристрій', 'Видача', 'Прийом', 'Статус', 'Робота', 'Звірка',
-                                 'Склад: зміна', 'Склад: новий', 'Склад: +1', 'Склад: −1', 'Заявка: статус', 'Фото моделі'])
+                                 'Склад: зміна', 'Склад: новий', 'Склад: +1', 'Склад: −1', 'Склад: +0,25', 'Склад: −0,25', 'Склад: +0,5', 'Склад: −0,5',
+                                 'Склад: +0,75', 'Склад: −0,75', 'Склад: списання', 'Заявка: статус', 'Фото моделі'])
           || (isAdmin() && a in ['Фото моделі: заміна', 'Фото моделі: видалення', 'Видалення пристрою', 'Склад: видалення',
                                  'Імпорт', 'Пароль: лист скидання', 'Користувач: роль', 'Користувач: вимкнено', 'Користувач: увімкнено',
                                  'Заявка: видалення', 'Заявка: виконавець', 'Інвентаризація', 'ТО: графік', 'ТО виконано',
