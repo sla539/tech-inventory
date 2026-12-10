@@ -25,6 +25,13 @@ service cloud.firestore {
     }
     function whoOk(d) { return !('who' in d) || myName(d.who); }
 
+    // Ім'я профілю: до 60 символів і не зарезервоване (щоб ніхто не підписувався як головний адмін чи виконавець заявок).
+    // Список має збігатися з RESERVED в index.html.
+    function okName(n) {
+      return n is string && n.size() > 0 && n.size() <= 60
+        && !(n.trim().lower() in ['головний адмін', 'адміністратор', 'липка ярослав']);
+    }
+
     // Час запису (мілісекунди) має бути близьким до часу сервера (±5 хв),
     // щоб не можна було «закріпити» запис у майбутньому чи записати заднім числом.
     function fresh(t) {
@@ -45,8 +52,7 @@ service cloud.firestore {
             && request.resource.data.role == 'pending'
             && request.resource.data.active == true
             && request.resource.data.email == request.auth.token.email
-            && request.resource.data.name is string
-            && request.resource.data.name.size() <= 60;
+            && okName(request.resource.data.name);
 
       // головний адмін створює профілі колег (акаунт з паролем створюється на сайті)
       allow create: if isSuper() && uid != mainUid()
@@ -54,7 +60,7 @@ service cloud.firestore {
             && request.resource.data.role in ['pending','viewer','tech','admin']
             && request.resource.data.active == true
             && request.resource.data.email is string && request.resource.data.email.size() <= 120
-            && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+            && okName(request.resource.data.name);
 
       // адмін змінює лише ім'я, роль і активність інших (не себе); роль — лише зі списку.
       // Надати чи зняти роль «адмін», вимкнути чи змінити адміна — лише головний адмін.
@@ -62,7 +68,7 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','role','active'])
             && request.resource.data.role in ['pending','viewer','tech','admin']
             && request.resource.data.active is bool
-            && request.resource.data.name is string && request.resource.data.name.size() <= 60
+            && (request.resource.data.name == resource.data.name || okName(request.resource.data.name))
             && (isSuper() || (resource.data.role != 'admin' && request.resource.data.role != 'admin'));
 
       // адмін видаляє інших (крім адмінів — їх лише головний адмін);
@@ -234,9 +240,9 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ---------- історія лічильників принтерів (читає лише адмін) ----------
+    // ---------- історія лічильників принтерів (читають усі з доступом — потрібна для прогнозу заправки) ----------
     match /counters/{id} {
-      allow read: if isAdmin();
+      allow read: if canView();
       allow create: if canEdit()
             && request.resource.data.keys().hasOnly(['did','cnt','date','by','who','ts'])
             && whoOk(request.resource.data)

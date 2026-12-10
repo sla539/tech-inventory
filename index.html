@@ -776,11 +776,16 @@ const ph=(t,i,s,crumb)=>`<div class=ph><div class=bc><a href="#/">Головна
 const byName=()=>ME&&ME.sup?"адміністратор":auth.currentUser.email;
 // ім'я автора, що зберігається в записі (правила звіряють його з профілем користувача)
 const SUP_NAME="Головний адмін";
+// імена, якими не можна підписуватися (так само перевіряють правила Firestore)
+const nName=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const RESERVED=["головний адмін","адміністратор","липка ярослав"];
+const badName=s=>RESERVED.includes(nName(s));
 const execOf=r=>(r&&r.exec)||DEFAULT_EXEC;
 // слова про заправку: заправити, заправка, перезаправити, дозаправка, долити/залити чорнило, заміна картриджа
 const REFILL_RX=/заправ|долит|долив|залит\S*\s+чорнил|залив\S*\s+чорнил|замін\S*\s+(картридж|тонер)|картридж\S*\s+замін/i;
 const whoName=()=>ME&&ME.sup?SUP_NAME:String((ME&&ME.name)||"").slice(0,60);
 // показ автора: ім'я із запису; для старих записів — ім'я з профілю (бачить адмін) або пошта
+const authorH=x=>{const n=author(x),m=x&&x.by&&x.by!=="адміністратор"?String(x.by):"";return m&&m!==n?`<span title="${esc(m)}" style="cursor:help">${esc(n)}</span>`:esc(n)};
 const author=x=>x?(x.who||((S.users.find(u=>u.email===x.by)||{}).name)||(x.by==="адміністратор"?SUP_NAME:x.by)||""):"";
 const evData=(did,type,text,x={})=>{const d=dv(did);return {did,type,sub:String(x.sub||"").slice(0,60),date:x.date||today(),text:String(text).slice(0,300),cost:Math.min(999999,Math.max(0,num(x.cost))),by:byName(),who:whoName(),resp:String(x.resp??(d?d.resp:"")).slice(0,80),ts:Date.now()}};
 const addEvent=(did,type,text,x={})=>addDoc(collection(fdb,"events"),evData(did,type,text,x));
@@ -1051,7 +1056,7 @@ function listPage(kind){
   <div class=grid>${l.map(card).join("")||"<p class=mu>Нічого не знайдено</p>"}</div>`;
 }
 function evRow(e){
-  return `<div class=ev><div class=evd>${fmt(e.date)}</div><div><span class=tag>${esc(EV[e.type]||e.type)}</span> ${esc(e.text)}${e.cost?` · <b>${uah(e.cost)}</b>`:""}<div class=mu>${esc(author(e))}</div></div></div>`;
+  return `<div class=ev><div class=evd>${fmt(e.date)}</div><div><span class=tag>${esc(EV[e.type]||e.type)}</span> ${esc(e.text)}${e.cost?` · <b>${uah(e.cost)}</b>`:""}<div class=mu>${authorH(e)}</div></div></div>`;
 }
 function devPage(id){
   const d=dv(id);
@@ -1076,7 +1081,7 @@ function devPage(id){
     body=counterTab(d);
   }else{
     const fs=[...S.files].sort((a,b)=>b.ts-a.ts);
-    body=`<div class=card>${ce?`<label style="display:inline-block;border:1px solid var(--bd);padding:9px 13px;border-radius:8px;cursor:pointer;color:var(--tx);font-size:14px;margin:0 0 12px">📎 Додати фото або PDF<input id=fu type=file accept="image/*,application/pdf" hidden></label>`:""}<div class=files>${fs.length?fs.map(f=>safeData(f.data)?`<div class=fi>${f.data.startsWith("data:image/")?`<a href="${f.data}" download="${esc(f.name)}"><img src="${f.data}" alt="${esc(f.name)}"></a>`:`<a href="${f.data}" download="${esc(f.name)}" style="font-size:28px">📄</a>`}<div>${esc(f.name)}</div><div class=mu>${esc(author(f))}</div>${isAdmin()?`<button class=d data-a=delf data-id="${esc(f.id)}" style="min-height:30px;padding:4px 8px;margin-top:6px">Видалити</button>`:""}</div>`:"").join(""):"<p class=mu>Файлів немає</p>"}</div><p class=mu style="margin-top:10px">Файли зберігаються в базі: до ~0,9 МБ кожен. Фото стискаються автоматично.</p></div>`;
+    body=`<div class=card>${ce?`<label style="display:inline-block;border:1px solid var(--bd);padding:9px 13px;border-radius:8px;cursor:pointer;color:var(--tx);font-size:14px;margin:0 0 12px">📎 Додати фото або PDF<input id=fu type=file accept="image/*,application/pdf" hidden></label>`:""}<div class=files>${fs.length?fs.map(f=>safeData(f.data)?`<div class=fi>${f.data.startsWith("data:image/")?`<a href="${f.data}" download="${esc(f.name)}"><img src="${f.data}" alt="${esc(f.name)}"></a>`:`<a href="${f.data}" download="${esc(f.name)}" style="font-size:28px">📄</a>`}<div>${esc(f.name)}</div><div class=mu>${authorH(f)}</div>${isAdmin()?`<button class=d data-a=delf data-id="${esc(f.id)}" style="min-height:30px;padding:4px 8px;margin-top:6px">Видалити</button>`:""}</div>`:"").join(""):"<p class=mu>Файлів немає</p>"}</div><p class=mu style="margin-top:10px">Файли зберігаються в базі: до ~0,9 МБ кожен. Фото стискаються автоматично.</p></div>`;
   }
   return ph(esc(dname(d)),K.icon,esc(d.tag?"№ "+d.tag:""),crumb)+acts+(ce?"":rqb)+`<div class=tabs>${tabs.map(t=>`<button data-tab=${t[0]} class="${TAB===t[0]?"on":""}">${t[1]}</button>`).join("")}</div>`+body;
 }
@@ -1127,7 +1132,7 @@ function reports(){
   <div class=rfo><b>${open}</b> відкритих</div>
   ${fr.map(x=>`<div class=rfr><div class=rfh><span><i style="background:${x[2]}"></i>${x[0]}</span><b>${x[1]}</b></div><div class=rpb><span style="width:${Math.round(x[1]/fm*100)}%;background:${x[2]}"></span></div></div>`).join("")}
   </div></div>
-  <div class=card><b>Усі роботи</b><div class=ch><table><tr><th>Дата</th><th>Пристрій</th><th>Робота</th><th>Виконав</th>${hasCost?"<th>Сума</th>":""}</tr>${ws.map(e=>`<tr><td>${fmt(e.date)}</td><td><a href="#/d/${esc(e.did)}">${esc(dname(dv(e.did)))}</a></td><td>${esc(e.text)}</td><td class=mu>${esc(author(e))}</td>${hasCost?`<td>${e.cost?uah(e.cost):""}</td>`:""}</tr>`).join("")||`<tr><td class=mu colspan=5>Немає робіт за цей період</td></tr>`}</table></div></div>`;
+  <div class=card><b>Усі роботи</b><div class=ch><table><tr><th>Дата</th><th>Пристрій</th><th>Робота</th><th>Виконав</th>${hasCost?"<th>Сума</th>":""}</tr>${ws.map(e=>`<tr><td>${fmt(e.date)}</td><td><a href="#/d/${esc(e.did)}">${esc(dname(dv(e.did)))}</a></td><td>${esc(e.text)}</td><td class=mu>${authorH(e)}</td>${hasCost?`<td>${e.cost?uah(e.cost):""}</td>`:""}</tr>`).join("")||`<tr><td class=mu colspan=5>Немає робіт за цей період</td></tr>`}</table></div></div>`;
 }
 /* ---------- графік робіт по днях (SVG, без бібліотек) ---------- */
 const MON=["січень","лютий","березень","квітень","травень","червень","липень","серпень","вересень","жовтень","листопад","грудень"];
@@ -1225,7 +1230,9 @@ function usersPage(){
   const lastAct=u=>{const t=Math.max(0,...S.audit.filter(x=>mine(x,u)).map(x=>x.ts||0),...S.events.filter(e=>mine(e,u)).map(e=>e.ts||0));return t?dtime(t):"—"};
   const roleSel=u=>lock(u)?`<span class=uspill style="--c:${col(u)}">${esc(ROLES[u.role]||u.role)}</span>`:`<select data-ur="${esc(u.id)}" aria-label="Роль: ${esc(u.name||u.email)}">${Object.entries(ROLES).filter(([k])=>ME.sup||k!=="admin").map(([k,v])=>`<option value=${k} ${u.role===k?"selected":""}>${v}</option>`).join("")}</select>`;
   const acts=u=>lock(u)?"":`<button data-a=tgl data-id="${esc(u.id)}">${u.active?"⏸ Вимкнути":"▶ Увімкнути"}</button>${ME.sup?`<button data-a=pwr data-id="${esc(u.id)}" title="Надіслати лист для зміни пароля">✉ Пароль</button>`:""}`;
-  const card=u=>`<div class="card usc${u.active?"":" usoff"}"><div class=usu><div class=usav style="--c:${col(u)}">${esc(ini(u))}</div><div style="min-width:0"><div class=usn>${esc(u.name||"без імені")}${lock(u)?"":`<span class=uspill style="--c:${col(u)}">${esc(ROLES[u.role]||u.role)}</span>`}${main(u)?'<span class=uspill style="--c:#8B5CF6">головний</span>':""}${self(u)?'<span class=uspill style="--c:var(--mu)">це Ви</span>':""}</div><div class=mu style="overflow-wrap:anywhere">${esc(u.email)} · ${u.active?'<span style="color:var(--ok)">активний</span>':'<span style="color:var(--er)">вимкнений</span>'}</div></div></div>
+  const warn=u=>badName(u.name)?"зарезервоване ім'я":S.users.some(o=>o.id!==u.id&&nName(o.name)&&nName(o.name)===nName(u.name))?"таке ім'я вже є":"";
+  const wp=u=>warn(u)?`<span class=uspill style="--c:var(--er)" title="Перевірте, хто це, перш ніж давати доступ">⚠ ${warn(u)}</span>`:"";
+  const card=u=>`<div class="card usc${u.active?"":" usoff"}"><div class=usu><div class=usav style="--c:${col(u)}">${esc(ini(u))}</div><div style="min-width:0"><div class=usn>${esc(u.name||"без імені")}${lock(u)?"":`<span class=uspill style="--c:${col(u)}">${esc(ROLES[u.role]||u.role)}</span>`}${main(u)?'<span class=uspill style="--c:#8B5CF6">головний</span>':""}${self(u)?'<span class=uspill style="--c:var(--mu)">це Ви</span>':""}${wp(u)}</div><div class=mu style="overflow-wrap:anywhere">${esc(u.email)} · ${u.active?'<span style="color:var(--ok)">активний</span>':'<span style="color:var(--er)">вимкнений</span>'}</div></div></div>
     <div class=usr><span class=mu>Робіт за місяць</span><b>${works(u)}</b></div><div class=usr><span class=mu>Остання дія</span><b>${lastAct(u)}</b></div>
     <div class=usa>${roleSel(u)}${acts(u)}</div></div>`;
   const n=k=>S.users.filter(k).length;
@@ -1233,7 +1240,7 @@ function usersPage(){
   const qb=(u,r,t)=>`<button data-a=uset data-id="${esc(u.id)}" data-r=${r}>${t}</button>`;
   return ph("Користувачі","👤","Схвалення доступу й ролі: перегляд, технік, адмін")+
   `<div class=rpg>${kc("Усього",S.users.length," hi")}${kc("Активні",n(u=>u.active&&u.role!=="pending"))}${kc("Очікують",pend.length,"",pend.length?"var(--wr)":"")}${kc("Адміни",n(u=>u.role==="admin"&&u.active))}</div>
-  ${pend.length?`<div class="card uspend"><b>🕓 Очікують схвалення (${pend.length})</b>${pend.map(u=>`<div class=uspr><span><b>${esc(u.name||"без імені")}</b> <span class=mu>${esc(u.email)}${u.ts?" · "+dtime(u.ts):""}</span></span><span class=usa style="margin:0">${qb(u,"viewer","👁 Перегляд")}${qb(u,"tech","🛠 Технік")}<button data-a=tgl data-id="${esc(u.id)}" class=d>✕ Відхилити</button></span></div>`).join("")}</div>`:""}
+  ${pend.length?`<div class="card uspend"><b>🕓 Очікують схвалення (${pend.length})</b>${pend.map(u=>`<div class=uspr><span><b>${esc(u.name||"без імені")}</b> ${wp(u)} <span class=mu>${esc(u.email)}${u.ts?" · "+dtime(u.ts):""}</span></span><span class=usa style="margin:0">${qb(u,"viewer","👁 Перегляд")}${qb(u,"tech","🛠 Технік")}<button data-a=tgl data-id="${esc(u.id)}" class=d>✕ Відхилити</button></span></div>`).join("")}</div>`:""}
   ${ME.sup?`<div class=row style="margin-bottom:10px"><button class=p data-a=usernew>＋ Створити обліковий запис</button></div>`:""}
   <div class=usg>${rest.map(card).join("")||"<p class=mu>Користувачів ще немає</p>"}</div>
   <div class="card usleg"><b>Що може кожна роль</b><div class=uslg>
@@ -1327,7 +1334,7 @@ document.addEventListener("click",async e=>{
   if(a==="logout"){signOut(auth).then(()=>location.reload());return}
   if(a==="regform"){ST="register";render();return}
   if(a==="tologin"){ST="login";render();return}
-  if(a==="register"){const nm=val("rn"),em=val("re"),pw=val("rp");if(!nm||!em||pw.length<8)return alert("Вкажіть ім'я, email і пароль від 8 символів");REG={name:nm.slice(0,60)};
+  if(a==="register"){const nm=val("rn"),em=val("re"),pw=val("rp");if(!nm||!em||pw.length<8)return alert("Вкажіть ім'я, email і пароль від 8 символів");if(badName(nm))return alert("Це ім'я зарезервоване. Вкажіть власне ім'я та прізвище.");REG={name:nm.slice(0,60)};
     try{const cr=await createUserWithEmailAndPassword(auth,em,pw);try{await updateProfile(cr.user,{displayName:REG.name})}catch(y){}await sendEmailVerification(cr.user)}catch(x){REG=null;alert(x.code==="auth/email-already-in-use"?"Такий email уже зареєстровано. Спробуйте увійти.":"Помилка: "+(x.code||x.message))}return}
   if(a==="resend"){const u=auth.currentUser;if(!u)return;sendEmailVerification(u).then(()=>alert("Лист надіслано ще раз на "+u.email)).catch(x=>alert(x.code==="auth/too-many-requests"?"Забагато спроб. Зачекайте кілька хвилин.":"Помилка: "+(x.code||x.message)));return}
   if(a==="verified"||a==="req"){
@@ -1335,7 +1342,7 @@ document.addEventListener("click",async e=>{
     try{const u=auth.currentUser;if(!u)return;await u.reload();
       if(!u.emailVerified){ST="verify";render();return alert("Email ще не підтверджено. Перейдіть за посиланням у листі.")}
       await u.getIdToken(true);
-      await setDoc(doc(fdb,"users",u.uid),{email:u.email,name:((REG&&REG.name)||u.displayName||u.email||"").slice(0,60),role:"pending",active:true});location.reload()}catch(x){fail(x)}return}
+      await setDoc(doc(fdb,"users",u.uid),{email:u.email,name:(((REG&&REG.name)||u.displayName||"")&&!badName((REG&&REG.name)||u.displayName)?((REG&&REG.name)||u.displayName):(u.email||"")).slice(0,60),role:"pending",active:true});location.reload()}catch(x){fail(x)}return}
   if(a==="x"){d.close();return}
   if(a==="print"){window.print();return}
   if(a==="mphsave"){
@@ -1498,10 +1505,11 @@ function start(){
     onSnapshot(collection(fdb,"events"),sn=>{S.events=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
     onSnapshot(collection(fdb,"requests"),sn=>{S.requests=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
     onSnapshot(collection(fdb,"models"),sn=>{S.models=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
+    // лічильники потрібні всім для прогнозу заправки (правила: читання — canView)
+    onSnapshot(collection(fdb,"counters"),sn=>{S.counters=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
   }
   if(isAdmin()){
     onSnapshot(query(collection(fdb,"audit"),orderBy("ts","desc"),limit(300)),sn=>{S.audit=sn.docs.map(d=>({...d.data(),id:d.id}));if(route().page==="journal")render()},()=>{});
-    onSnapshot(collection(fdb,"counters"),sn=>{S.counters=sn.docs.map(d=>({...d.data(),id:d.id}));if(route().page==="d")render()},()=>{});
     onSnapshot(collection(fdb,"maint"),sn=>{S.maint=sn.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
     onSnapshot(doc(fdb,"inv","session"),sn=>{S.inv=sn.exists()?sn.data():null;render()},()=>{});
   }
@@ -1604,7 +1612,7 @@ function counterTab(d){
     const days=daysBetween(l[0].date,l[l.length-1].date);
     if(days>=7)rate=Math.round((l[l.length-1].cnt-l[0].cnt)/days*30);
   }
-  const rows=[...l].reverse().map((c,i,arr)=>{const prev=arr[i+1];return `<tr><td>${fmt(c.date)}</td><td><b>${c.cnt}</b></td><td class=mu>${prev?"+"+(c.cnt-prev.cnt):""}</td><td class=mu>${esc(author(c))}</td></tr>`}).join("");
+  const rows=[...l].reverse().map((c,i,arr)=>{const prev=arr[i+1];return `<tr><td>${fmt(c.date)}</td><td><b>${c.cnt}</b></td><td class=mu>${prev?"+"+(c.cnt-prev.cnt):""}</td><td class=mu>${authorH(c)}</td></tr>`}).join("");
   return `<div class=card><div class=row style="margin-bottom:8px"><button class=p data-a=cntadd data-id="${esc(d.id)}">＋ Записати лічильник</button></div>${rate?`<p class=mu>Фактичне навантаження за записами: <b>≈ ${rate} стор./міс.</b>${loadOf(d)?` (у картці вказано ${loadOf(d)})`:""}</p>`:""}${chart||'<p class=mu>Для графіка потрібно щонайменше 2 записи. Записи додаються автоматично при зміні лічильника в картці чи в роботі, або кнопкою вище.</p>'}${l.length?`<div class=ch><table><tr><th>Дата</th><th>Стор.</th><th>Приріст</th><th>Хто</th></tr>${rows}</table></div>`:""}</div>`;
 }
 
@@ -1612,7 +1620,7 @@ function counterTab(d){
 function devReqs(id){
   const l=S.requests.filter(r=>r.did===id&&(r.status==="нова"||r.status==="в роботі"));
   if(!l.length)return "";
-  return `<div class=card style="border-color:var(--wr)"><b>Відкриті заявки (${l.length})</b>${l.map(r=>`<div class=ev><div class=evd>${dtime(r.ts).slice(0,10)}</div><div><span class="tag w">${esc(r.status)}</span> ${esc(r.title)}<div class=mu>${esc(author(r))}${" · виконавець: "+esc(execOf(r))}</div></div></div>`).join("")}</div>`;
+  return `<div class=card style="border-color:var(--wr)"><b>Відкриті заявки (${l.length})</b>${l.map(r=>`<div class=ev><div class=evd>${dtime(r.ts).slice(0,10)}</div><div><span class="tag w">${esc(r.status)}</span> ${esc(r.title)}<div class=mu>${authorH(r)}${" · виконавець: "+esc(execOf(r))}</div></div></div>`).join("")}</div>`;
 }
 const rqTag=s=>`<span class="tag ${s==="нова"?"e":s==="в роботі"?"w":s==="виконано"?"o":"g"}">${esc(s)}</span>`;
 // список можливих виконавців (для адміна): виконавець за замовчуванням, техніки, адміни, головний адмін
@@ -1629,7 +1637,7 @@ function requestsPage(){
   return ph("Заявки","⚠️","Повідомлення про несправності")+
   `<div class=row style="margin-bottom:10px"><button class=p data-a=rqnew>＋ Нова заявка</button></div>
   <div class=chips>${chips.map(c=>`<button data-rf="${c[0]}" class="${RQF===c[0]?"on":""}">${c[1]} <span>${cnt(c[0])}</span></button>`).join("")}</div>
-  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${esc(author(r))} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isSup()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
+  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${authorH(r)} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isSup()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
 }
 function formRequest(did){
   const ds=[...S.devices].sort((a,b)=>(a.kind+a.model).localeCompare(b.kind+b.model,"uk"));
@@ -1662,7 +1670,7 @@ function journalPage(){
   const q=F.q.toLowerCase(),l=S.audit.filter(a=>!q||[a.act,a.text,a.by,author(a)].join(" ").toLowerCase().includes(q));
   return ph("Журнал","📜","Хто і що робив на сайті (останні 300 дій, бачать лише адміни)")+
   `<div class=card><label>Пошук</label><input id=q placeholder="Дія, пристрій, користувач…" value="${esc(F.q)}"></div>
-  <div class=card><div class=ch><table><tr><th>Час</th><th>Хто</th><th>Дія</th><th>Деталі</th></tr>${l.map(a=>`<tr><td style="white-space:nowrap">${dtime(a.ts)}</td><td>${esc(author(a))}</td><td><span class=tag>${esc(a.act)}</span></td><td>${esc(a.text)}</td></tr>`).join("")||"<tr><td class=mu colspan=4>Записів немає</td></tr>"}</table></div></div>`;
+  <div class=card><div class=ch><table><tr><th>Час</th><th>Хто</th><th>Дія</th><th>Деталі</th></tr>${l.map(a=>`<tr><td style="white-space:nowrap">${dtime(a.ts)}</td><td>${authorH(a)}</td><td><span class=tag>${esc(a.act)}</span></td><td>${esc(a.text)}</td></tr>`).join("")||"<tr><td class=mu colspan=4>Записів немає</td></tr>"}</table></div></div>`;
 }
 
 /* ---------- інвентаризація (адмін) ---------- */
@@ -1882,6 +1890,7 @@ document.addEventListener("click",async e=>{
       if(!ME.sup)return;
       const nm=val("u1").slice(0,60),em=val("u2").toLowerCase(),pw=val("u3"),role=val("u4");
       if(!nm||!em||pw.length<8)return alert("Вкажіть ім'я, email і пароль від 8 символів");
+      if(badName(nm))return alert("Це ім'я зарезервоване. Вкажіть ім'я та прізвище колеги.");
       if(!["viewer","tech","admin"].includes(role))return;
       b.disabled=true;
       const sec=initializeApp(firebaseConfig,"sec"+Date.now());
