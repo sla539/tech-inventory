@@ -81,7 +81,6 @@ body.noauth #nav,body.noauth .side-foot{display:none}
 .card.dv:active{transform:scale(.99)}
 .grid2>.card{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease,background-color .15s ease}
 .grid2>.card:hover{transform:translateY(-3px) scale(1.02);border-color:var(--ac);background:color-mix(in srgb,var(--ac) 4%,var(--card));box-shadow:0 8px 22px rgba(0,0,0,.16);position:relative;z-index:2}
-.kg{transition:box-shadow .15s ease,border-color .15s ease}.kg:hover{border-color:var(--ac);box-shadow:0 4px 14px rgba(0,0,0,.1)}
 .dv.s0{border-left-color:var(--ok)}.dv.s1{border-left-color:var(--ac)}.dv.s2{border-left-color:#E5A100}.dv.s3{border-left-color:var(--mu)}.dv.s4{border-left-color:var(--er)}
 .dv b{font-size:15px}
 /* фото моделі */
@@ -104,11 +103,6 @@ dialog .mphv{margin:10px 0;min-height:160px;background:repeating-conic-gradient(
 .tag.g{background:var(--bg);color:var(--mu)}
 
 /* плитки статистики */
-.kg{display:flex;flex-wrap:wrap;gap:10px 34px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px 20px;margin-bottom:12px}
-.kt{display:flex;align-items:center;gap:9px}
-.kt::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ac)}
-.kt.k2::before{background:var(--ok)}.kt.k3::before{background:#E5A100}.kt.k4::before{background:var(--er)}
-.kt .mu{font-size:15px;font-weight:500}.kt b{font-size:22px}
 .bar{height:7px;background:var(--bd);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
 
 /* вкладки */
@@ -209,7 +203,6 @@ a.sat:hover{transform:translateX(2px)}
 .mrw:last-child{border-bottom:0}.mrw b{text-align:right;font-weight:600}a.mrw:hover b{color:var(--ac)}
 .skbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-radius:14px}.skbar input{width:220px;flex:0 1 220px}
 .skch{border-radius:999px;min-height:34px;padding:6px 14px;font-size:13px}.skch b{font-weight:600;color:var(--mu);margin-left:4px}.skch.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}.skch.on b{color:var(--ac)}
-.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
 .skc{margin:0;border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.18)}
 .ski{display:grid;grid-template-columns:16px minmax(34px,auto) 1fr auto;grid-template-areas:"d n q s" "b b b b";align-items:center;column-gap:10px;margin-top:12px}
 .skd{grid-area:d;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px var(--bd)}
@@ -217,8 +210,7 @@ a.sat:hover{transform:translateX(2px)}
 .skq{grid-area:q;justify-self:end;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
 .sks{grid-area:s;display:inline-flex;border:1px solid var(--bd);border-radius:9px;overflow:hidden}.sks button{border:0;border-radius:0;min-height:30px;padding:3px 11px;background:var(--card)}.sks button+button{border-left:1px solid var(--bd)}.sks button:hover:not(:disabled){transform:none;background:var(--bg)}
 .skb{grid-area:b;height:6px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:7px}.skb span{display:block;height:100%;border-radius:99px;transition:width .3s ease}
-.skf{font-size:12px;color:var(--mu);margin-top:14px;padding-top:10px;border-top:1px solid var(--bd)}
-@media(max-width:420px){.skg{grid-template-columns:1fr}.skbar input{flex:1 1 100%;width:100%}}
+@media(max-width:420px){.skbar input{flex:1 1 100%;width:100%}}
 .sk2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 @media(max-width:900px){.sk2{grid-template-columns:1fr}}
 .sk2 .ski{margin-top:10px;padding:10px 12px 12px;border:1px solid color-mix(in srgb,var(--mu) 35%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bg) 40%,var(--card))}
@@ -246,6 +238,10 @@ a.sat:hover{transform:translateX(2px)}
 .uspr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
 .usleg{border-radius:18px}.uslg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:10px}.uslg p{margin:6px 0 0;font-size:13px;color:var(--mu);line-height:1.45}
 @media(max-width:900px){.uslg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.uslg{grid-template-columns:1fr}}
+.nb{margin-left:auto;font-size:11px;font-weight:700;min-width:20px;padding:1px 7px;border-radius:999px;text-align:center;line-height:18px}
+.nb.e{background:color-mix(in srgb,var(--er) 18%,transparent);color:var(--er)}.nb.w{background:color-mix(in srgb,var(--wr) 20%,transparent);color:var(--wr)}.nb.a{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}
+.fcd{border-radius:18px}
+#nav button{display:flex;align-items:center;gap:0}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
  body{background:#fff!important;padding:0!important}
@@ -1008,7 +1004,7 @@ function dash(){
   const fcs=forecastList(),rq=S.requests.filter(r=>r.status==="нова"||r.status==="в роботі").length,toOver=isAdmin()?maintDue().filter(x=>x.over).length:0;
   const noFc=d.filter(x=>x.kind==="printer"&&x.status==="в роботі"&&!forecast(x)).length;
   const scanBtns=`<div class=row style="margin:0 0 12px">${canEdit()?`<button class=p data-a=scan data-m=out>⚡ Швидка видача</button>`:""}<button data-a=scan data-m=open>📷 Сканувати QR</button><button data-a=rqnew>⚠ Повідомити про несправність</button></div>`;
-  const fcCard=`<div class=card><b>Скоро закінчиться картридж</b>${fcs.length?`<div class=ch><table><tr><th>Принтер</th><th>Де</th><th>Залишилось</th></tr>${fcs.map(x=>`<tr><td><a href="#/d/${esc(x.d.id)}">${esc(dname(x.d))}</a><div class=mu>${esc(x.d.cart||"")}</div></td><td>${esc(x.d.loc||"—")}</td><td>${fcTag(x.f)}</td></tr>`).join("")}</table></div>`:`<p class=mu>${noFc?"Найближчі 30 днів нічого не закінчується (або прогноз ще не налаштовано).":"Найближчі 30 днів нічого не закінчується."}</p>`}${noFc?`<p class=mu style="margin-top:8px">Прогноз не налаштовано для принтерів: ${noFc}. У картці принтера (✎) вкажіть ресурс картриджа та дату останньої заміни.</p>`:""}</div>`;
+  const fcCard=`<div class=card><b>Скоро закінчиться картридж</b>${fcs.length?`<div class=ch><table><tr><th>Принтер</th><th>Де</th><th>Залишилось</th></tr>${fcs.map(x=>`<tr><td><a href="#/d/${esc(x.d.id)}">${esc(dname(x.d))}</a><div class=mu>${esc(x.d.cart||"")}</div></td><td>${esc(x.d.loc||"—")}</td><td>${fcTag(x.f)}</td></tr>`).join("")}</table></div>`:`<p class=mu>${noFc?"Найближчі 30 днів нічого не закінчується (для частини принтерів прогнозу ще немає).":"Найближчі 30 днів нічого не закінчується."}</p>`}${noFc?`<p class=mu style="margin-top:8px">Прогнозу ще немає для принтерів: ${noFc}. Він з'явиться сам, коли накопичиться історія заправок і лічильника.</p>`:""}</div>`;
   const tot=d.length,nW=n("в роботі"),nR=n("в ремонті"),nS=n("на складі"),pc=v=>tot?Math.round(v/tot*100):0;
   const rep=d.filter(x=>x.status==="в ремонті").map(dname);
   const locs=(()=>{const m={};d.forEach(x=>{const k=x.loc||"без розташування";m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"uk"))})();
@@ -1070,7 +1066,7 @@ function devPage(id){
   let body="";
   if(TAB==="info"){
     const li=d.lastInv?fmt(d.lastInv):"ніколи",old=!d.lastInv||new Date(d.lastInv)<Date.now()-INV_DAYS*864e5;
-    body=`<div class="card dinfo"><dl class=kv><dt>Тип</dt><dd>${K.one}</dd><dt>Інвентарний номер</dt><dd>${esc(d.tag||"—")}</dd><dt>Модель</dt><dd>${esc(d.model)}</dd><dt>Серійний номер</dt><dd>${esc(d.sn||"—")}</dd><dt>Статус</dt><dd>${statusTag(d.status)}</dd><dt>Розташування</dt><dd>${esc(d.loc||"—")}</dd><dt>Відповідальний</dt><dd>${esc(d.resp||"—")}</dd>${d.kind==="laptop"?`<dt>Закріплено за</dt><dd>${esc(d.assign||"—")}</dd>`:""}${d.kind==="printer"?`<dt>IP</dt><dd>${esc(d.ip||"—")}</dd><dt>Картридж</dt><dd>${esc(d.cart||"—")}</dd><dt>Лічильник, стор.</dt><dd>${d.cnt?esc(d.cnt):"—"}</dd><dt>Навантаження</dt><dd>${loadOf(d)?loadOf(d)+" стор./міс.":"—"}</dd><dt>Ресурс картриджа</dt><dd>${d.res?esc(d.res)+" стор.":"—"}</dd><dt>Остання заміна</dt><dd>${d.cdate?fmt(d.cdate):"—"}</dd><dt>Прогноз</dt><dd>${forecast(d)?fcTag(forecast(d)):'<span class=mu>не налаштовано</span>'}</dd>`:""}<dt>Остання звірка</dt><dd>${li} ${old?'<span class="tag w">потрібна звірка</span>':""}</dd><dt>Нотатка</dt><dd>${esc(d.note||"—")}</dd></dl>${modelPhotoBlock(d)}</div>${compatCard(d)}${devReqs(id)}`;
+    body=`<div class="card dinfo"><dl class=kv><dt>Тип</dt><dd>${K.one}</dd><dt>Інвентарний номер</dt><dd>${esc(d.tag||"—")}</dd><dt>Модель</dt><dd>${esc(d.model)}</dd><dt>Серійний номер</dt><dd>${esc(d.sn||"—")}</dd><dt>Статус</dt><dd>${statusTag(d.status)}</dd><dt>Розташування</dt><dd>${esc(d.loc||"—")}</dd><dt>Відповідальний</dt><dd>${esc(d.resp||"—")}</dd>${d.kind==="laptop"?`<dt>Закріплено за</dt><dd>${esc(d.assign||"—")}</dd>`:""}${d.kind==="printer"?`<dt>IP</dt><dd>${esc(d.ip||"—")}</dd><dt>Картридж</dt><dd>${esc(d.cart||"—")}</dd><dt>Лічильник, стор.</dt><dd>${d.cnt?esc(d.cnt):"—"}</dd><dt>Навантаження</dt><dd>${loadOf(d)?loadOf(d)+" стор./міс.":"—"}</dd><dt>Ресурс картриджа</dt><dd>${d.res?esc(d.res)+" стор.":"—"}</dd><dt>Остання заміна</dt><dd>${d.cdate?fmt(d.cdate):"—"}</dd><dt>Прогноз</dt><dd>${forecast(d)?fcTag(forecast(d)):'<span class=mu>не налаштовано</span>'}</dd>`:""}<dt>Остання звірка</dt><dd>${li} ${old?'<span class="tag w">потрібна звірка</span>':""}</dd><dt>Нотатка</dt><dd>${esc(d.note||"—")}</dd></dl>${modelPhotoBlock(d)}</div>${fcDevCard(d)}${compatCard(d)}${devReqs(id)}`;
   }else if(TAB==="hist"){
     body=`<div class=card>${evs.length?evs.map(evRow).join(""):"<p class=mu>Подій ще немає</p>"}</div>`;
   }else if(TAB==="works"){
@@ -1186,18 +1182,10 @@ function stockPage(){
   const fits=ser=>{const t=fitTok(ser);if(!t.size)return [];return S.devices.filter(d=>d.kind==="printer"&&d.status!=="списано"&&d.status!=="втрачено"&&String(d.cart||"").toLowerCase().split(/[^a-z0-9]+/).some(x=>t.has(x)))};
   const q=F.q.trim().toLowerCase(),fl=F.status||"all";
   const show=x=>(!q||x.name.toLowerCase().includes(q))&&(fl==="all"||(fl==="r"?isR(x):fl==="o"?!isR(x):isR(x)&&num(x.qty)<=num(x.min)));
-  const groups=[];[...rep,...org].forEach(x=>{if(!show(x))return;const ser=pc(x).ser.replace(/\be00\d\d\s+(?=e00\d\d)/gi,""),key=(isR(x)?"r:":"o:")+ser.toLowerCase();let g=groups.find(y=>y.key===key);if(!g)groups.push(g={key,ser,r:isR(x),items:[]});g.items.push(x)});
-  const ordC=["bk","c","m","y",""];
   const fq=v=>String(Math.round(num(v)*100)/100).replace(".",",");
   const item=x=>{const {k}=pc(x),c=CLR[k],lo=num(x.qty)<=num(x.min);
     return `<div class=ski><span class=skd style="background:${c?c[1]:"var(--mu)"}"></span><span class=skn title="${esc(x.name)}">${c?c[0]:esc(x.name)}</span><span class=skq${lo&&isR(x)?" style='color:var(--er)'":""}>${fq(x.qty)}</span>${ce?`<span class=sks><button data-a=stm data-id="${esc(x.id)}" aria-label="Списати 1: ${esc(x.name)}" title="Списати 1">−</button><button data-a=stp data-id="${esc(x.id)}" aria-label="Додати 1: ${esc(x.name)}" title="Додати 1">+</button><button data-a=edits data-id="${esc(x.id)}" aria-label="Редагувати ${esc(x.name)}" title="Редагувати">✎</button></span>`:""}
     <div class=skb><span style="width:BAR%;background:${c?c[1]:"var(--ac)"}"></span></div></div>`};
-  const gcard=g=>{g.items.sort((a,b)=>ordC.indexOf(pc(a).k)-ordC.indexOf(pc(b).k));const mx=Math.max(1,...g.items.map(x=>num(x.qty)),...g.items.map(x=>num(x.min)*2));
-    const fd=fits(g.ser),mods=[...new Set(fd.map(d=>d.model))];
-    const lowG=g.r&&g.items.some(x=>num(x.qty)<=num(x.min));
-    return `<div class="card skc"><div class=rch><b>${esc(g.ser.replace(/\s*\bTT\b/,"").replace(/^epson\b/i,"Epson"))}</b><span class="tag ${g.r?"g":"o"}">${g.r?"замінник":"оригінал"}</span>${/\bTT\b/.test(g.ser)?'<span class="tag g">термотрансферне</span>':""}${lowG?'<span class="tag e">мало</span>':""}</div>
-    ${g.items.map(x=>item(x).replace("BAR",Math.round(Math.min(100,num(x.qty)/mx*100)))).join("")}
-    ${mods.length?`<div class=skf>Підходить до: ${esc(mods.join(", "))} · ${fd.length} шт.</div>`:""}</div>`};
   const month=today().slice(0,7),wo=isAdmin()?S.audit.filter(x=>x.act==="Склад: −1"&&ymd(new Date(x.ts)).slice(0,7)===month).length:null;
   const kc=(t,v,sub,cls)=>`<div class="rpc${cls||""}"><div class=rpt>${t}</div><div class=rpv>${v}</div><div class=rps>${sub}</div></div>`;
   const chip=(v,t,n)=>`<button data-a=skf data-sf=${v} class="skch${fl===v?" on":""}">${t}${n!=null?` <b>${n}</b>`:""}</button>`;
@@ -1274,11 +1262,12 @@ function render(){
   watchFiles(r.page==="d"&&canView()?r.id:null);
   $("#who").textContent=(ME.name||ME.email)+" · "+(ROLES[ME.role]||ME.role);
   const pend=S.users.filter(u=>u.role==="pending"&&u.active).length,oreq=S.requests.filter(x=>x.status==="нова"||x.status==="в роботі").length;
-  const items=[["dash","🏠","Головна"],["printers","🖨️","Принтери"],["laptops","💻","Ноутбуки"],["stock","📦","Склад"],["requests","⚠️","Заявки"+(oreq?" ("+oreq+")":"")]];
+  const nb=(n,c)=>n?`<span class="nb ${c}">${n}</span>`:"",nFc=forecastList().length,nLow=S.stock.filter(x=>isR(x)&&num(x.qty)<=num(x.min)).length;
+  const items=[["dash","🏠","Головна"],["printers","🖨️","Принтери"+nb(nFc,"w")],["laptops","💻","Ноутбуки"],["stock","📦","Склад"+nb(nLow,"w")],["requests","⚠️","Заявки"+nb(oreq,"e")]];
   if(canEdit())items.push(["labels","🏷️","Етикетки"]);
   items.push(["reports","📈","Звіти"]);
   if(isAdmin())items.push(["inventory","✅","Інвентаризація"],["maint","🛠️","Графік ТО"],["journal","📜","Журнал"]);
-  if(isAdmin())items.push(["users","👤","Користувачі"+(pend?" ("+pend+")":"")]);
+  if(isAdmin())items.push(["users","👤","Користувачі"+nb(pend,"a")]);
   const cur=r.page==="d"?((dv(r.id)||{}).kind==="laptop"?"laptops":"printers"):r.page;
   $("#nav").innerHTML=items.map(x=>`<button data-v=${x[0]} class="${cur===x[0]?"on":""}"><span class=ni>${x[1]}</span>${x[2]}</button>`).join("");
   let h;
@@ -1309,7 +1298,7 @@ function formDev(d={}){
   <div class=row>${fld("Розташування","f5",d.loc,"text","list=dl_loc maxlength=80")}${fld("Відповідальний","f6",d.resp,"text","list=dl_resp maxlength=80")}</div>
   ${!pr?`<div class=row>${fld("Закріплено за (номер)","f11",d.assign,"text","list=dl_asg maxlength=60")}</div>`:""}
   ${pr?`<div class=row>${fld("IP","f7",d.ip,"text","maxlength=60")}${fld("Картридж","f8",d.cart,"text","maxlength=100")}${fld("Лічильник, стор.","f9",d.cnt||"","number","min=0")}</div>
-  <div class=row>${fld("Навантаження, стор./міс.","f12",d.load||(d.id?"":""),"number","min=0 placeholder=\""+(parseLoad(d.note)||"із нотатки")+"\"")}${fld("Ресурс картриджа, стор.","f13",d.res||"","number","min=0")}${fld("Остання заміна/заправка","f14",d.cdate||"","date")}</div>`:""}
+  <div class=row>${fld("Навантаження, стор./міс.","f12",d.load||(d.id?"":""),"number","min=0 placeholder=\""+(parseLoad(d.note)||"із нотатки")+"\"")}${fld("Ресурс картриджа, стор.","f13",d.res||"","number","min=0 placeholder=\"автоматично\"")}${fld("Остання заміна/заправка","f14",d.cdate||"","date")}</div>`:""}
   ${fld("Нотатка","f10",d.note,"text","maxlength=300")}
   <div class=row style="margin-top:12px"><button class=p data-a=savedev data-id="${esc(d.id||"")}" data-k="${kind}">Зберегти</button><button data-a=x>Скасувати</button></div>`);
 }
@@ -1533,14 +1522,48 @@ function parseLoad(n){
   return Math.round((a+b)/2);
 }
 function loadOf(d){return num(d.load)||parseLoad(d.note)}
+const REFILL_SUBS=["Заправка","Заміна картриджа"];
+function cntAt(did,date){
+  const l=S.counters.filter(c=>c.did===did&&num(c.cnt)>0);let best=null,bd=4;
+  l.forEach(c=>{const dd=Math.abs(daysBetween(c.date,date));if(dd<bd){bd=dd;best=num(c.cnt)}});
+  return best;
+}
+function resAuto(d){
+  const dates=[...new Set(S.events.filter(e=>e.did===d.id&&e.type==="work"&&REFILL_SUBS.includes(e.sub)&&e.date).map(e=>String(e.date).slice(0,10)))].sort();
+  const pts=dates.map(dt=>cntAt(d.id,dt)),iv=[];
+  for(let i=1;i<pts.length;i++)if(pts[i]&&pts[i-1]&&pts[i]>pts[i-1])iv.push(pts[i]-pts[i-1]);
+  if(!iv.length)return 0;
+  const l=iv.slice(-5).sort((x,y)=>x-y),m=l.length>>1;
+  return Math.round(l.length%2?l[m]:(l[m-1]+l[m])/2);
+}
+function rateAuto(d){
+  const from=addDays(today(),-120),l=S.counters.filter(c=>c.did===d.id&&num(c.cnt)>0&&c.date>=from).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
+  if(l.length<2)return 0;
+  const days=daysBetween(l[0].date,l[l.length-1].date),dp=num(l[l.length-1].cnt)-num(l[0].cnt);
+  return days>=7&&dp>0?dp/days:0;
+}
+function fcInfo(d){
+  const rA=rateAuto(d),rate=rA||loadOf(d)/30,resA=num(d.res)?0:resAuto(d),res=num(d.res)||resA;
+  return {rate,rSrc:rA?"auto":rate?"manual":"",res,resSrc:num(d.res)?"manual":resA?"auto":""};
+}
 function forecast(d){
-  if(!d||d.kind!=="printer"||d.status!=="в роботі")return null;
-  const ld=loadOf(d),res=num(d.res);
-  if(!ld||!res||!d.cdate)return null;
-  const rate=ld/30,byTime=rate*Math.max(0,daysBetween(d.cdate,today()));
+  if(!d||d.kind!=="printer"||d.status!=="в роботі"||!d.cdate)return null;
+  const {rate,res}=fcInfo(d);
+  if(!rate||!res)return null;
+  const byTime=rate*Math.max(0,daysBetween(d.cdate,today()));
   const byCnt=("cnt0" in d&&num(d.cnt)>0&&num(d.cnt)>=num(d.cnt0))?num(d.cnt)-num(d.cnt0):0;
-  const used=Math.max(byTime,byCnt),left=res-used,days=Math.round(left/rate);
-  return {days,left:Math.round(left),date:addDays(today(),Math.max(0,days))};
+  const used=Math.round(Math.max(byCnt,byTime)),left=res-used,days=Math.round(left/rate);
+  return {days,left:Math.round(left),used,res,rate,pct:Math.min(100,Math.round(used/res*100)),date:addDays(today(),Math.max(0,days))};
+}
+function fcDevCard(d){
+  if(d.kind!=="printer"||d.status!=="в роботі")return "";
+  const f=forecast(d),i=fcInfo(d),nf=n=>Math.round(n).toLocaleString("uk-UA");
+  if(!f){const why=!d.cdate?"ще не записано жодної заправки чи заміни картриджа":!i.res?"ресурс визначиться сам після двох заправок, записаних із показником лічильника":"швидкість друку визначиться сама, коли буде ≥ 2 записи лічильника з різницею від 7 днів";
+    return `<div class="card fcd"><b>Прогноз заправки</b><p class=mu style="margin:6px 0 0">Поки немає: ${why}.</p></div>`}
+  const c=f.days<=0?"var(--er)":f.days<=14?"var(--er)":f.days<=30?"var(--wr)":"var(--ok)";
+  return `<div class="card fcd"><b>Прогноз заправки</b><div class=rst style="margin:10px 0 4px"><div><b>${nf(f.used)}</b><span>надруковано з заправки</span></div><div><b>${nf(f.rate)}</b><span>стор./день у середньому</span></div><div><b style="color:${c}">${f.days<=0?"пора":"≈ "+f.days+" дн."}</b><span>до наступної заправки</span></div></div>
+  <div class=rpb><span style="width:${f.pct}%;background:${c}"></span></div>
+  <p class=mu style="margin:6px 0 0">${f.pct}% ресурсу (${nf(f.res)} стор. — ${i.resSrc==="auto"?"визначено з історії заправок":"вказано вручну"}) · ${f.days>0?"орієнтовно до "+fmt(f.date)+" · ":""}швидкість ${i.rSrc==="auto"?"з історії лічильника":"з поля «Навантаження»"}</p></div>`;
 }
 function fcTag(f){
   if(f.days<=0)return `<span class="tag e">пора міняти</span>`;
@@ -1895,7 +1918,7 @@ document.addEventListener("change",async e=>{
         const dev=dv(r.did),refill=dev.kind==="printer"&&REFILL_RX.test([r.title,r.text,r.note].join(" "));
         if(!S.events.some(e=>e.type==="work"&&e.did===r.did&&e.date===today()&&e.text===tx)){
           // заявка про заправку/заміну картриджа → оновлюємо «Остання заміна/заправка»
-          if(refill)await patchDevice(r.did,{cdate:today(),cnt0:num(dev.cnt)},[["work",tx,{sub:"Заправка"}]]);
+          if(refill){await patchDevice(r.did,{cdate:today(),cnt0:num(dev.cnt)},[["work",tx,{sub:"Заправка"}]]);if(num(dev.cnt)>0)recCounter(r.did,num(dev.cnt),today())}
           else await addEvent(r.did,"work",tx,{sub:"За заявкою"});
         }
       }
