@@ -992,8 +992,8 @@ function myDay(){
   return `<div class="card mday"><div class=mdl><div class=mav>${esc(ini)}</div><div style="min-width:0"><div class=mu>${greet},</div><b class=mnm>${esc(me)}</b><span class=mrl>${esc(role)}</span></div></div>
   <div class=mdr>
   <div class=mrw><span class=mu>Сьогодні</span><b>${fmt(td)}, ${WDL[dt.getDay()]}</b></div>
-  <div class=mrw><span class=mu>Мої роботи</span><b>${wT} сьогодні · ${wM} за місяць</b></div>
-  <a class=mrw href="#/requests"><span class=mu>Заявки на мені</span><b>${onMe?`<span class="tag w">${onMe} ${n3(onMe,"відкрита","відкриті","відкритих")}</span>`:"немає відкритих"}</b></a>
+  ${canEdit()?`<div class=mrw><span class=mu>Мої роботи</span><b>${wT} сьогодні · ${wM} за місяць</b></div>
+  <a class=mrw href="#/requests"><span class=mu>Заявки на мені</span><b>${onMe?`<span class="tag w">${onMe} ${n3(onMe,"відкрита","відкриті","відкритих")}</span>`:"немає відкритих"}</b></a>`:""}
   <a class=mrw href="#/requests"><span class=mu>Мої заявки</span><b>${myR?`${myR} ${n3(myR,"відкрита","відкриті","відкритих")}`:"немає відкритих"}</b></a>
   </div></div>`;
 }
