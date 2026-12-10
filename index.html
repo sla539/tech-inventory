@@ -779,8 +779,9 @@ const byName=()=>ME&&ME.sup?"адміністратор":auth.currentUser.email;
 // ім'я автора, що зберігається в записі (правила звіряють його з профілем користувача)
 const SUP_NAME="Головний адмін";
 // імена, якими не можна підписуватися (так само перевіряють правила Firestore)
-const nName=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
-const RESERVED=["головний адмін","адміністратор","липка ярослав"];
+// дефіси й апострофи прирівнюємо до пробілу: «Липка-Ярослав» = «липка ярослав» (так само в правилах)
+const nName=s=>String(s||"").toLowerCase().replace(/[-'’\s]+/g," ").trim();
+const RESERVED=["головний адмін","адмін головний","головний адміністратор","адміністратор","адмін","admin","administrator","липка ярослав","ярослав липка"];
 const badName=s=>RESERVED.includes(nName(s));
 const NAME_RX=/^(?:[А-ЯҐЄІЇа-яґєії'’-]+(?: [А-ЯҐЄІЇа-яґєії'’-]+){0,4}|[A-Za-z'’-]+(?: [A-Za-z'’-]+){0,4})$/;
 const okNameC=s=>String(s||"").length<=60&&NAME_RX.test(String(s||""))&&!badName(s);
