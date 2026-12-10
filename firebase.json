@@ -1,10 +1,33 @@
 {
-  "firestore": { "rules": "firestore.rules" },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "firestore.rules", "README.md", "ІНСТРУКЦІЯ.md"],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "firestore.rules",
+      "README.md",
+      "ІНСТРУКЦІЯ.md",
+      "private/**",
+      "CLAUDE.local.md",
+      "*.local.html",
+      "seed.js",
+      "**/*.md",
+      ".claude/**"
+    ],
     "headers": [
-      { "source": "**/*.@(html|js|css)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+      {
+        "source": "**/*.@(html|js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
     ]
   }
 }

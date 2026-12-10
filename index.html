@@ -754,7 +754,7 @@ const p2=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
 const today=()=>ymd(new Date());
 const daysAgo=n=>ymd(new Date(Date.now()-n*864e5));
-const fmt=d=>d?String(d).slice(0,10).split("-").reverse().join("."):"—";
+const fmt=d=>d?esc(String(d).slice(0,10).split("-").reverse().join(".")):"—";
 const num=v=>Number(v)||0;
 const uah=v=>Math.round(v).toLocaleString("uk-UA")+" ₴";
 const val=id=>{const e=$("#"+id);return e?e.value.trim():""};
@@ -782,6 +782,8 @@ const SUP_NAME="Головний адмін";
 const nName=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const RESERVED=["головний адмін","адміністратор","липка ярослав"];
 const badName=s=>RESERVED.includes(nName(s));
+const NAME_RX=/^(?:[А-ЯҐЄІЇа-яґєії'’-]+(?: [А-ЯҐЄІЇа-яґєії'’-]+){0,4}|[A-Za-z'’-]+(?: [A-Za-z'’-]+){0,4})$/;
+const okNameC=s=>String(s||"").length<=60&&NAME_RX.test(String(s||""))&&!badName(s);
 const execOf=r=>(r&&r.exec)||DEFAULT_EXEC;
 // слова про заправку: заправити, заправка, перезаправити, дозаправка, долити/залити чорнило, заміна картриджа
 const REFILL_RX=/заправ|долит|долив|залит\S*\s+чорнил|залив\S*\s+чорнил|замін\S*\s+(картридж|тонер)|картридж\S*\s+замін/i;
@@ -808,7 +810,7 @@ function chkForm(kind,force){
   const nw=kind==="new",[n,e,p,bt]=nw?["u1","u2","u3","usersave"]:["rn","re","rp","register"];
   const nm=val(n),em=val(e).toLowerCase(),pw=$("#"+p)?$("#"+p).value:"";let bad=false;
   const sh=(id,v,msg,ok)=>{if(msg&&!ok)bad=true;setH(id,(v||force)?msg:"",ok)};
-  let m=!nm?"Вкажіть ім'я та прізвище":badName(nm)?(nw?"Це ім'я зарезервоване — вкажіть ім'я колеги":"Це ім'я зарезервоване — вкажіть власне ім'я та прізвище"):"";
+  let m=!nm?"Вкажіть ім'я та прізвище":!NAME_RX.test(nm)?"Лише літери (кирилиця або латиниця), слова через один пробіл":badName(nm)?(nw?"Це ім'я зарезервоване — вкажіть ім'я колеги":"Це ім'я зарезервоване — вкажіть власне ім'я та прізвище"):"";
   if(!m&&nw){const o=S.users.find(u=>nName(u.name)===nName(nm));if(o)m="Таке ім'я вже є ("+o.email+")"}
   sh(n,nm,m);
   let me=!em?"Вкажіть email":!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)?"Некоректний email":"";
@@ -954,7 +956,7 @@ function modelPhotoBlock(d){
 /* ---------- експорт у CSV (відкривається в Excel) ---------- */
 function downloadCsv(name,rows){
   // «;» — роздільник, який очікує Excel з українськими регіональними налаштуваннями; BOM — щоб Excel прочитав кирилицю як UTF-8
-  const cell=v=>{if(typeof v==="number")return String(v);let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;/* захист від формул у клітинках */return /[";\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const cell=v=>{if(typeof v==="number")return String(v);let s=String(v??"");if(/^[\s]*[=+\-@]|^[\t\r\n]/.test(s))s="'"+s;/* захист від формул у клітинках */return /[";\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const blob=new Blob(["﻿"+rows.map(r=>r.map(cell).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name+"_"+today()+".csv";
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
@@ -1207,10 +1209,11 @@ function stockPage(){
   const q=F.q.trim().toLowerCase(),fl=F.status||"all";
   const show=x=>(!q||x.name.toLowerCase().includes(q))&&(fl==="all"||(fl==="r"?isR(x):fl==="o"?!isR(x):isR(x)&&num(x.qty)<=num(x.min)));
   const fq=v=>String(Math.round(num(v)*100)/100).replace(".",",");
-  const item=x=>{const {k}=pc(x),c=CLR[k],lo=num(x.qty)<=num(x.min);
-    return `<div class=ski><span class=skd style="background:${c?c[1]:"var(--mu)"}"></span><span class=skn title="${esc(x.name)}">${c?c[0]:esc(x.name)}</span><span class=skq${lo&&isR(x)?" style='color:var(--er)'":""}>${fq(x.qty)}</span>${ce?`<span class=sks><button data-a=stm data-id="${esc(x.id)}" aria-label="Списати 1: ${esc(x.name)}" title="Списати 1">−</button><button data-a=stp data-id="${esc(x.id)}" aria-label="Додати 1: ${esc(x.name)}" title="Додати 1">+</button><button data-a=edits data-id="${esc(x.id)}" aria-label="Редагувати ${esc(x.name)}" title="Редагувати">✎</button></span>`:""}
-    <div class=skb><span style="width:BAR%;background:${c?c[1]:"var(--ac)"}"></span></div></div>`};
-  const month=today().slice(0,7),wo=isAdmin()?S.audit.filter(x=>x.act==="Склад: −1"&&ymd(new Date(x.ts)).slice(0,7)===month).length:null;
+  // o.title — текст (екранується тут), o.label — уже готовий безпечний HTML, o.bar — число 0..100
+  const item=(x,o={})=>{const {k}=pc(x),c=CLR[k],lo=num(x.qty)<=num(x.min),bar=Math.round(Math.max(0,Math.min(100,num(o.bar))));
+    return `<div class=ski><span class=skd style="background:${c?c[1]:"var(--mu)"}"></span><span class=skn title="${esc(o.title??x.name)}">${o.label??(c?c[0]:esc(x.name))}</span><span class=skq${lo&&isR(x)?" style='color:var(--er)'":""}>${fq(x.qty)}</span>${ce?`<span class=sks><button data-a=stm data-id="${esc(x.id)}" aria-label="Списати 1: ${esc(x.name)}" title="Списати 1">−</button><button data-a=stp data-id="${esc(x.id)}" aria-label="Додати 1: ${esc(x.name)}" title="Додати 1">+</button><button data-a=edits data-id="${esc(x.id)}" aria-label="Редагувати ${esc(x.name)}" title="Редагувати">✎</button></span>`:""}
+    <div class=skb><span style="width:${bar}%;background:${c?c[1]:"var(--ac)"}"></span></div></div>`};
+  const month=today().slice(0,7),wo=isAdmin()?S.audit.filter(x=>x.act==="Склад: −1"&&(x.by==="адміністратор"||S.users.some(u=>u.email===x.by&&["tech","admin"].includes(u.role)))&&ymd(new Date(x.ts)).slice(0,7)===month).length:null;
   const kc=(t,v,sub,cls)=>`<div class="rpc${cls||""}"><div class=rpt>${t}</div><div class=rpv>${v}</div><div class=rps>${sub}</div></div>`;
   const chip=(v,t,n)=>`<button data-a=skf data-sf=${v} class="skch${fl===v?" on":""}">${t}${n!=null?` <b>${n}</b>`:""}</button>`;
   return ph("Склад","📦","Витратні матеріали та їхні залишки")+
@@ -1224,7 +1227,7 @@ function stockPage(){
   ${chip("all","Усі")}${chip("o","Оригінал",org.length)}${chip("r","Замінники",rep.length)}${chip("low","Мало",lowN)}
   <span style="flex:1"></span>${ce?`<button class=p data-a=adds>＋ Матеріал</button>`:""}<button data-a=exps>⬇ Excel (CSV)</button></div>
   ${l.length?`<div class=sk2>${[["Оригінал",org,false],["Замінники",rep,true]].filter(c=>fl==="all"||(fl==="low"?c[2]:(fl==="r")===c[2])).map(([t,arr,r])=>{const v=arr.filter(show),mx=SK_FULL;
-    return `<div class="card skc"><div class=rch><b>${t}</b><span class=mu>${v.length} позицій</span></div>${v.map(x=>{const fd=fits(pc(x).ser),mods=[...new Set(fd.map(d=>d.model))];return item(x).replace(`title="${esc(x.name)}">${(CLR[pc(x).k]||[])[0]||esc(x.name)}</span>`,`title="${esc(mods.length?"Підходить до: "+mods.join(", "):x.name)}">${esc(x.name.replace(/^epson\s+/i,""))}${/\bTT\b/.test(x.name)?' <span class="tag g">термотрансферне</span>':""}</span>`).replace("BAR",Math.round(Math.min(100,num(x.qty)/mx*100)))}).join("")||'<p class=mu style="margin-top:12px">Нічого не знайдено.</p>'}</div>`}).join("")}</div>`:"<p class=mu>Матеріалів ще немає</p>"}
+    return `<div class="card skc"><div class=rch><b>${t}</b><span class=mu>${v.length} позицій</span></div>${v.map(x=>{const fd=fits(pc(x).ser),mods=[...new Set(fd.map(d=>d.model))];return item(x,{title:mods.length?"Підходить до: "+mods.join(", "):x.name,label:esc(String(x.name).replace(/^epson\s+/i,""))+(/\bTT\b/.test(x.name)?' <span class="tag g">термотрансферне</span>':""),bar:num(x.qty)/mx*100})}).join("")||'<p class=mu style="margin-top:12px">Нічого не знайдено.</p>'}</div>`}).join("")}</div>`:"<p class=mu>Матеріалів ще немає</p>"}
   <p class=mu style="margin-top:4px">Позначка «мало» — лише для замінників. Оригінальні фарби не позначаються, навіть коли залишок 0.</p>`;
 }
 function formStock(s={}){
@@ -1361,7 +1364,7 @@ document.addEventListener("click",async e=>{
     try{const u=auth.currentUser;if(!u)return;await u.reload();
       if(!u.emailVerified){ST="verify";render();return alert("Email ще не підтверджено. Перейдіть за посиланням у листі.")}
       await u.getIdToken(true);
-      await setDoc(doc(fdb,"users",u.uid),{email:u.email,name:(((REG&&REG.name)||u.displayName||"")&&!badName((REG&&REG.name)||u.displayName)?((REG&&REG.name)||u.displayName):(u.email||"")).slice(0,60),role:"pending",active:true});location.reload()}catch(x){fail(x)}return}
+      await setDoc(doc(fdb,"users",u.uid),{email:u.email,name:okNameC((REG&&REG.name)||u.displayName)?((REG&&REG.name)||u.displayName):"Новий користувач",role:"pending",active:true});location.reload()}catch(x){fail(x)}return}
   if(a==="x"){d.close();return}
   if(a==="print"){window.print();return}
   if(a==="mphsave"){

@@ -27,10 +27,30 @@ service cloud.firestore {
 
     // Ім'я профілю: до 60 символів і не зарезервоване (щоб ніхто не підписувався як головний адмін чи виконавець заявок).
     // Список має збігатися з RESERVED в index.html.
+    // Лише літери однієї абетки (кирилиця або латиниця), апостроф, дефіс; слова через ОДИН пробіл —
+    // так не пройдуть латинські «двійники» кириличних літер, подвійні/нерозривні пробіли й невидимі символи.
+    // Регулярний вираз має збігатися з NAME_RX в index.html.
     function okName(n) {
       return n is string && n.size() > 0 && n.size() <= 60
-        && !(n.trim().lower() in ['головний адмін', 'адміністратор', 'липка ярослав']);
+        && (n.matches("^[А-ЯҐЄІЇа-яґєії'’-]+( [А-ЯҐЄІЇа-яґєії'’-]+){0,4}$") || n.matches("^[A-Za-z'’-]+( [A-Za-z'’-]+){0,4}$"))
+        && !(n.lower() in ['головний адмін', 'адміністратор', 'липка ярослав']);
     }
+
+    // id нових документів — лише латиниця, цифри, «_» і «-» (до 40 символів): id потрапляють у сторінку сайту
+    function okId(id) { return id is string && id.matches('^[A-Za-z0-9_-]{1,40}$'); }
+
+    // Дата 'РРРР-ММ-ДД' (UTC): з 2000 року і не пізніше завтрашнього дня
+    function p2(n) { return string(100 + n)[1:3]; }
+    function dstr(t) { return string(t.year()) + '-' + p2(t.month()) + '-' + p2(t.day()); }
+    function isDate(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function okDate(s) { return isDate(s) && s >= '2000-01-01' && s <= dstr(request.time + duration.value(1, 'd')); }
+    // позначка звірки: ISO-час, сьогоднішній за сервером (вчора/завтра — допуск на часові пояси)
+    function okInv(s) {
+      return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z$')
+        && s[0:10] >= dstr(request.time - duration.value(1, 'd')) && s[0:10] <= dstr(request.time + duration.value(1, 'd'));
+    }
+    function devExists(did) { return did is string && did.size() > 0 && did.size() <= 40 && exists(/databases/$(database)/documents/devices/$(did)); }
+    function devExistsAfter(did) { return did is string && did.size() > 0 && did.size() <= 40 && existsAfter(/databases/$(database)/documents/devices/$(did)); }
 
     // Час запису (мілісекунди) має бути близьким до часу сервера (±5 хв),
     // щоб не можна було «закріпити» запис у майбутньому чи записати заднім числом.
@@ -111,14 +131,19 @@ service cloud.firestore {
       }
       function evType() { return getAfter(evPath()).data.type; }
       allow read: if canView();
-      allow create: if canEdit() && validDevice() && fresh(request.resource.data.ts) && evOk();
+      allow create: if canEdit() && okId(id) && validDevice() && fresh(request.resource.data.ts) && evOk()
+            && request.resource.data.lastInv == ''
+            && (!('cdate' in request.resource.data) || isDate(request.resource.data.cdate));
       allow update: if canEdit() && validDevice() && evOk()
             && request.resource.data.kind == resource.data.kind
             && (request.resource.data.ts == resource.data.ts || fresh(request.resource.data.ts))
             // статус змінюється лише з подією видачі / прийому / зміни статусу
             && (request.resource.data.status == resource.data.status || evType() in ['status', 'checkout', 'checkin'])
             // позначка «звірено» ставиться лише з подією звірки
-            && (request.resource.data.lastInv == resource.data.lastInv || request.resource.data.lastInv == '' || evType() == 'inventory');
+            && (request.resource.data.lastInv == resource.data.lastInv || request.resource.data.lastInv == ''
+                || (evType() == 'inventory' && okInv(request.resource.data.lastInv)))
+            // дата заміни картриджа — лише у форматі дати (стару незмінену не перевіряємо)
+            && (!('cdate' in request.resource.data) || request.resource.data.cdate == resource.data.get('cdate', null) || isDate(request.resource.data.cdate));
       // видалення пристрою стирає його історію, тому — лише головний адмін
       allow delete: if isSuper();
     }
@@ -131,7 +156,8 @@ service cloud.firestore {
           && d.did is string && d.did.size() > 0 && d.did.size() <= 40
           && d.type in ['checkout', 'checkin', 'status', 'inventory', 'work', 'edit']
           && d.sub is string && d.sub.size() <= 60
-          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && okDate(d.date)
+          && devExistsAfter(d.did)
           && d.text is string && d.text.size() <= 300
           && d.cost is number && d.cost >= 0 && d.cost < 1000000
           && (d.by == request.auth.token.email || (isSuper() && d.by == 'адміністратор'))
@@ -140,7 +166,7 @@ service cloud.firestore {
           && fresh(d.ts);
       }
       allow read: if canView();
-      allow create: if canEdit() && validEvent();
+      allow create: if canEdit() && okId(id) && validEvent();
       allow update: if false;
       // історію видаляє лише головний адмін
       allow delete: if isSuper();
@@ -157,7 +183,7 @@ service cloud.firestore {
           && d.ts is number;
       }
       allow read: if canView();
-      allow create: if canEdit() && validStock() && fresh(request.resource.data.ts);
+      allow create: if canEdit() && okId(id) && validStock() && fresh(request.resource.data.ts);
       allow update: if canEdit() && validStock()
             && (request.resource.data.ts == resource.data.ts || fresh(request.resource.data.ts));
       allow delete: if isAdmin();
@@ -168,15 +194,16 @@ service cloud.firestore {
       function validFile() {
         let d = request.resource.data;
         return d.keys().hasOnly(['did','name','data','by','who','ts'])
-          && d.did is string && d.did.size() <= 40
+          && devExists(d.did)
           && d.name is string && d.name.size() <= 120
-          && d.data is string && d.data.size() <= 900000 && d.data[0:5] == 'data:'
+          && d.data is string && d.data.size() <= 900000
+          && d.data[0:48].matches('^data:(image/(jpeg|png|webp|gif)|application/pdf);base64,.*')
           && (d.by == request.auth.token.email || (isSuper() && d.by == 'адміністратор'))
           && whoOk(d)
           && fresh(d.ts);
       }
       allow read: if canView();
-      allow create: if canEdit() && validFile();
+      allow create: if canEdit() && okId(id) && validFile();
       allow update: if false;
       allow delete: if isAdmin();
     }
@@ -195,7 +222,7 @@ service cloud.firestore {
           && fresh(d.ts);
       }
       allow read: if canView();
-      allow create: if canEdit() && validModel();
+      allow create: if canEdit() && id.matches('^[a-z0-9а-яіїєґ-]{1,80}$') && validModel();
       allow update: if isAdmin() && validModel();
       allow delete: if isAdmin();
     }
@@ -205,7 +232,7 @@ service cloud.firestore {
       function validReq() {
         let d = request.resource.data;
         return d.keys().hasOnly(['did','title','text','status','note','by','who','ts','upd'])
-          && d.did is string && d.did.size() > 0 && d.did.size() <= 40
+          && devExists(d.did)
           && d.title is string && d.title.size() > 0 && d.title.size() <= 100
           && d.text is string && d.text.size() <= 500
           && d.status == 'нова'
@@ -215,7 +242,7 @@ service cloud.firestore {
           && fresh(d.ts) && fresh(d.upd);
       }
       allow read: if canView();
-      allow create: if canView() && validReq();
+      allow create: if canView() && okId(id) && validReq();
       allow update: if canEdit()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note','upd','exec'])
             // виконавця змінює лише адмін (за замовчуванням на сайті — DEFAULT_EXEC)
@@ -230,7 +257,7 @@ service cloud.firestore {
     // ---------- журнал дій (читає лише адмін, змінювати не можна) ----------
     match /audit/{id} {
       allow read: if isAdmin();
-      allow create: if canView()
+      allow create: if canView() && okId(id)
             && request.resource.data.keys().hasOnly(['act','text','by','who','ts'])
             && whoOk(request.resource.data)
             && request.resource.data.act is string && request.resource.data.act.size() <= 40
@@ -243,12 +270,12 @@ service cloud.firestore {
     // ---------- історія лічильників принтерів (читають усі з доступом — потрібна для прогнозу заправки) ----------
     match /counters/{id} {
       allow read: if canView();
-      allow create: if canEdit()
+      allow create: if canEdit() && okId(id)
             && request.resource.data.keys().hasOnly(['did','cnt','date','by','who','ts'])
             && whoOk(request.resource.data)
-            && request.resource.data.did is string && request.resource.data.did.size() <= 40
+            && devExists(request.resource.data.did)
             && request.resource.data.cnt is number && request.resource.data.cnt >= 0 && request.resource.data.cnt < 100000000
-            && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && okDate(request.resource.data.date)
             && (request.resource.data.by == request.auth.token.email || (isSuper() && request.resource.data.by == 'адміністратор'))
             && fresh(request.resource.data.ts);
       allow update: if false;
@@ -261,14 +288,18 @@ service cloud.firestore {
       allow create, update: if isAdmin()
             && request.resource.data.keys().hasOnly(['every','last','note','ts'])
             && request.resource.data.every is number && request.resource.data.every >= 1 && request.resource.data.every <= 3650
-            && request.resource.data.last is string && request.resource.data.last.size() <= 10
+            && (request.resource.data.last == '' || isDate(request.resource.data.last))
             && request.resource.data.note is string && request.resource.data.note.size() <= 200
             && fresh(request.resource.data.ts);
     }
 
     // ---------- сесія інвентаризації (лише адмін) ----------
     match /inv/{id} {
-      allow read, write: if isAdmin();
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && id == 'session'
+            && request.resource.data.keys().hasOnly(['start','by'])
+            && fresh(request.resource.data.start)
+            && (request.resource.data.by == request.auth.token.email || (isSuper() && request.resource.data.by == 'адміністратор'));
     }
   }
 }
