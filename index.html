@@ -278,7 +278,7 @@ input.fbad{border-color:var(--er)!important;box-shadow:0 0 0 3px color-mix(in sr
 // браузер не дозволяє модулі з диска — тоді, лише для такого локального перегляду, беремо ту саму версію з gstatic.
 const FB=location.protocol==="file:"?"https://www.gstatic.com/firebasejs/10.12.2/":"./vendor/firebase-10.12.2/";
 const {initializeApp,deleteApp}=await import(FB+"firebase-app.js");
-const {getFirestore,collection,doc,setDoc,addDoc,deleteDoc,writeBatch,onSnapshot,getDoc,query,where,orderBy,limit}=await import(FB+"firebase-firestore.js");
+const {getFirestore,collection,doc,setDoc,addDoc,deleteDoc,writeBatch,onSnapshot,getDoc,getDocs,query,where,orderBy,limit}=await import(FB+"firebase-firestore.js");
 const {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,onAuthStateChanged,signOut}=await import(FB+"firebase-auth.js");
 
 /* ============ НАЛАШТУВАННЯ: заповніть значення (див. інструкцію) ============ */
@@ -1280,6 +1280,8 @@ function usersPage(){
   const qb=(u,r,t)=>`<button data-a=uset data-id="${esc(u.id)}" data-r=${r}>${t}</button>`;
   return ph("Користувачі","👤","Схвалення доступу й ролі: перегляд, технік, адмін")+
   `<div class=rpg>${kc("Усього",S.users.length," hi")}${kc("Активні",n(u=>u.active&&u.role!=="pending"))}${kc("Очікують",pend.length,"",pend.length?"var(--wr)":"")}${kc("Адміни",n(u=>u.role==="admin"&&u.active))}</div>
+  ${isSup()?(()=>{let t=0;try{t=+localStorage.getItem("ti_bk")||0}catch(x){}const old=!t||Date.now()-t>30*864e5;
+    return `<div class=card style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b>💾 Резервна копія бази</b><div class=mu>Усі дані одним файлом: пристрої, історія, склад, заявки, файли, фото моделей, журнал, користувачі. Зберігайте файл у надійному місці — у ньому пошти працівників.</div><div class=mu style="margin-top:4px">Остання копія з цього комп'ютера: ${t?`<b style="color:${old?"var(--wr)":"var(--ok)"}">${dtime(t)}</b>`:'<b style="color:var(--wr)">ще не робилась</b>'}${old?" · варто зробити свіжу":""}</div></div><button class=p data-a=backup>⬇ Завантажити копію</button></div>`})():""}
   ${pend.length?`<div class="card uspend"><b>🕓 Очікують схвалення (${pend.length})</b>${pend.map(u=>`<div class=uspr><span><b>${esc(u.name||"без імені")}</b> ${wp(u)} <span class=mu>${esc(u.email)}${u.ts?" · "+dtime(u.ts):""}</span></span><span class=usa style="margin:0">${qb(u,"viewer","👁 Перегляд")}${qb(u,"tech","🛠 Технік")}<button data-a=tgl data-id="${esc(u.id)}" class=d>✕ Відхилити</button></span></div>`).join("")}</div>`:""}
   ${ME.sup?`<div class=row style="margin-bottom:10px"><button class=p data-a=usernew>＋ Створити обліковий запис</button></div>`:""}
   <div class=usg>${rest.map(card).join("")||"<p class=mu>Користувачів ще немає</p>"}</div>
@@ -1705,6 +1707,21 @@ function formInk(rid){
   <div class=row style="margin-top:12px;align-items:center"><button class=p data-a=inksave>Списати</button><button data-a=x>Скасувати</button><span id=inksum class=mu>${inkSum()}</span></div>`);
 }
 
+/* ---------- резервна копія (лише головний адмін): усі колекції в один JSON-файл ---------- */
+async function backupAll(b){
+  const COLS=["devices","events","stock","requests","files","models","counters","maint","inv","audit","users"];
+  const lbl=b.textContent;b.disabled=true;b.textContent="⏳ Збираю дані…";
+  try{
+    const out={app:"Облік техніки",format:1,created:new Date().toISOString(),by:byName(),collections:{}};
+    for(const c of COLS){const sn=await getDocs(collection(fdb,c));out.collections[c]=sn.docs.map(d=>({id:d.id,...d.data()}))}
+    const blob=new Blob([JSON.stringify(out)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="oblik-tekhniky-"+ymd(new Date())+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+    try{localStorage.setItem("ti_bk",String(Date.now()))}catch(x){}
+    log("Резервна копія",Object.entries(out.collections).map(([k,v])=>k+": "+v.length).join(", "));
+    render();
+  }catch(x){b.disabled=false;b.textContent=lbl;fail(x)}
+}
+
 function formRequest(did){
   const ds=[...S.devices].sort((a,b)=>(a.kind+a.model).localeCompare(b.kind+b.model,"uk"));
   dlg(`<h3>Повідомити про несправність</h3>${sel("Пристрій","q1",ds.map(d=>[d.id,KINDS[d.kind].icon+" "+dname(d)+(d.loc?" — "+d.loc:"")]),did||(ds[0]||{}).id)}${fld("Коротко, що сталося","q2","","text","maxlength=100")}<label for=q3>Подробиці</label><textarea id=q3 rows=3 maxlength=500></textarea><div class=row style="margin-top:12px"><button class=p data-a=rqsave>Надіслати</button><button data-a=x>Скасувати</button></div>`);
@@ -1865,7 +1882,7 @@ function formNewUser(){
 }
 
 /* ---------- обробники нових дій ---------- */
-const FEAT_ACTS=["scan","scx","scman","rqnew","rqsave","rqnote","rqdel","invstart","invend","invmark","mtadd","mtsave","mtdone","mtdsave","mtedit","mtdel","cntadd","cntsave","usernew","usersave","gen","copy","ink","inkp","inksave"];
+const FEAT_ACTS=["scan","scx","scman","rqnew","rqsave","rqnote","rqdel","invstart","invend","invmark","mtadd","mtsave","mtdone","mtdsave","mtedit","mtdel","cntadd","cntsave","usernew","usersave","gen","copy","ink","inkp","inksave","backup"];
 document.addEventListener("click",async e=>{
   const rf=e.target.closest("button[data-rf]");
   if(rf){RQF=rf.dataset.rf;render();return}
@@ -1890,6 +1907,7 @@ document.addEventListener("click",async e=>{
       await addDoc(collection(fdb,"requests"),{did,title,text,status:"нова",note:"",by:byName(),who:whoName(),ts:Date.now(),upd:Date.now()});
       log("Заявка",dname(d0)+": "+title);dg.close();location.hash="#/requests";return;
     }
+    if(a==="backup"){if(isSup())await backupAll(b);return}
     if(a==="ink"){if(canEdit())formInk(id);return}
     if(a==="inkp"){if(!INK)return;INK.pick[b.dataset.s]=num(b.dataset.p);$("#inkrows").innerHTML=inkRows();$("#inksum").textContent=inkSum();return}
     if(a==="inksave"){
