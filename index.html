@@ -1535,7 +1535,7 @@ document.addEventListener("change",async e=>{
   if(t.id==="mfu"&&t.files[0]&&canEdit()){const d=dv(t.dataset.id),f=t.files[0];t.value="";if(d)await modelPhotoPick(f,d);return}
   if(t.id==="fu"&&t.files[0]&&canEdit()){const id=route().id;await uploadFile(t.files[0],id);t.value=""}
 });
-document.addEventListener("input",e=>{const id=e.target.id;if(id==="q"){F.q=e.target.value;render()}else if(["u1","u2","u3"].includes(id))chkForm("new");else if(["rn","re","rp"].includes(id))chkForm("reg")});
+document.addEventListener("input",e=>{const id=e.target.id;if(id==="q"){F.q=e.target.value;render()}else if(["u1","u2","u3"].includes(id))chkForm("new");else if(["rn","re","rp"].includes(id))chkForm("reg");else if(id==="q2")setH("q2","")});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="lp"){const b=document.querySelector("[data-a=login]");if(b)b.click()}});
 window.addEventListener("hashchange",()=>{if(ST==="ok")render()});
 
@@ -1684,8 +1684,9 @@ function requestsPage(){
 }
 /* ---------- списання фарби із заявки (лише струменеві принтери з чорнилом; тонерні — ні) ---------- */
 const isInkS=s=>isR(s)||/\bepson\b/i.test(s.name);
-const inkFor=d=>d&&d.kind==="printer"?compat(d).filter(isInkS):[];
-const inkPr=d=>!!d&&d.kind==="printer"&&(/\bepson\b/i.test(d.model||"")||inkFor(d).length>0);
+// у вікні списання — лише замінники (оригінали не списуємо)
+const inkFor=d=>d&&d.kind==="printer"?compat(d).filter(isR):[];
+const inkPr=d=>!!d&&d.kind==="printer"&&(/\bepson\b/i.test(d.model||"")||compat(d).some(isInkS));
 const INK_P=[0,0.25,0.5,0.75,1];
 const fq2=v=>String(Math.round(num(v)*100)/100).replace(".",",");
 const inkName=n=>String(n).replace(/^epson\s+/i,"");
@@ -1724,7 +1725,7 @@ async function backupAll(b){
 
 function formRequest(did){
   const ds=[...S.devices].sort((a,b)=>(a.kind+a.model).localeCompare(b.kind+b.model,"uk"));
-  dlg(`<h3>Повідомити про несправність</h3>${sel("Пристрій","q1",ds.map(d=>[d.id,KINDS[d.kind].icon+" "+dname(d)+(d.loc?" — "+d.loc:"")]),did||(ds[0]||{}).id)}${fld("Коротко, що сталося","q2","","text","maxlength=100")}<label for=q3>Подробиці</label><textarea id=q3 rows=3 maxlength=500></textarea><div class=row style="margin-top:12px"><button class=p data-a=rqsave>Надіслати</button><button data-a=x>Скасувати</button></div>`);
+  dlg(`<h3>Повідомити про несправність</h3>${sel("Пристрій","q1",ds.map(d=>[d.id,KINDS[d.kind].icon+" "+dname(d)+(d.loc?" — "+d.loc:"")]),did||(ds[0]||{}).id)}${fld("Коротко, що сталося","q2","","text","maxlength=100")}<div class=fh id=h_q2></div><label for=q3>Подробиці</label><textarea id=q3 rows=3 maxlength=500></textarea><div class=row style="margin-top:12px"><button class=p data-a=rqsave>Надіслати</button><button data-a=x>Скасувати</button></div>`);
 }
 
 /* ---------- графік ТО (адмін) ---------- */
@@ -1902,19 +1903,19 @@ document.addEventListener("click",async e=>{
     if(a==="rqsave"){
       const did=val("q1"),title=val("q2").slice(0,100),text=val("q3").slice(0,500);
       if(!did)return alert("Оберіть пристрій");
-      if(!title)return alert("Опишіть коротко, що сталося");
+      if(!title){setH("q2","Опишіть коротко, що сталося");$("#q2").focus();return}
       const d0=dv(did);
       await addDoc(collection(fdb,"requests"),{did,title,text,status:"нова",note:"",by:byName(),who:whoName(),ts:Date.now(),upd:Date.now()});
       log("Заявка",dname(d0)+": "+title);dg.close();location.hash="#/requests";return;
     }
     if(a==="backup"){if(isSup())await backupAll(b);return}
     if(a==="ink"){if(canEdit())formInk(id);return}
-    if(a==="inkp"){if(!INK)return;INK.pick[b.dataset.s]=num(b.dataset.p);$("#inkrows").innerHTML=inkRows();$("#inksum").textContent=inkSum();return}
+    if(a==="inkp"){if(!INK)return;INK.pick[b.dataset.s]=num(b.dataset.p);$("#inkrows").innerHTML=inkRows();const h=$("#inksum");h.textContent=inkSum();h.style.color="";return}
     if(a==="inksave"){
       if(!canEdit()||!INK)return;
       const r=S.requests.find(x=>x.id===INK.rid),d=r&&dv(r.did);if(!d)return;
       const pick=Object.entries(INK.pick).filter(x=>x[1]>0);
-      if(!pick.length)return alert("Оберіть, яку фарбу і скільки списати");
+      if(!pick.length){const h=$("#inksum");h.textContent="⚠ Оберіть, яку фарбу і скільки списати";h.style.color="var(--er)";return}
       b.disabled=true;
       try{
         const parts=[];
