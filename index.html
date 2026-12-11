@@ -246,6 +246,11 @@ a.sat:hover{transform:translateX(2px)}
 #nav button{display:flex;align-items:center;gap:0}
 .fh{font-size:12px;margin:5px 0 2px;line-height:1.35}.fh:empty{display:none}.fh.er{color:var(--er)}.fh.ok{color:var(--ok)}
 .ikr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd);flex-wrap:wrap}.ikr .sks button{min-width:44px}.sks button.on{background:var(--ac2);color:var(--ac);font-weight:700}.sks button:disabled{opacity:.35}
+.jd{padding:0;overflow:hidden;margin-bottom:8px}.jdh{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;flex-wrap:wrap}.jdh:hover{background:color-mix(in srgb,var(--ac) 5%,var(--card))}.jdc{display:inline-block;width:12px;color:var(--mu)}
+.jr{display:grid;grid-template-columns:44px 26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 16px;border-top:1px solid var(--bd);font-size:14px}.jr:hover{background:color-mix(in srgb,var(--ac) 4%,var(--card))}
+.jtx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jtx b{font-weight:600}.jwho{font-size:13px;color:var(--mu);white-space:nowrap}
+.jic{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}.j-st{background:color-mix(in srgb,var(--ok) 16%,transparent)}.j-rq{background:color-mix(in srgb,var(--wr) 18%,transparent)}.j-dv{background:color-mix(in srgb,var(--ac) 16%,transparent)}.j-us{background:color-mix(in srgb,var(--mu) 16%,transparent)}.j-dl{background:color-mix(in srgb,var(--er) 16%,transparent)}
+@media(max-width:600px){.jr{grid-template-columns:40px 24px minmax(0,1fr)}.jwho{grid-column:3}.jtx{white-space:normal}}
 input.fbad{border-color:var(--er)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--er) 18%,transparent)}input.fok{border-color:var(--ok)!important}
 @media print{.chs .chit,.ctip{display:none}}
 @media print{
@@ -1400,6 +1405,9 @@ document.addEventListener("click",async e=>{
     if(!confirm("Видалити фото моделі «"+dv0.model+"»? Воно зникне в усіх пристроях цієї моделі."))return;
     try{await deleteDoc(doc(fdb,"models",modelKey(dv0.model)));log("Фото моделі: видалення",dv0.model)}catch(x){fail(x)}return}
   if(a==="skf"){F.status=b.dataset.sf==="all"?"":b.dataset.sf;render();return}
+  if(a==="jf"){JF.k=b.dataset.k;JF.days=7;render();return}
+  if(a==="jd"){const k=b.dataset.d,i=b.getAttribute("aria-expanded")==="true";JF.open[k]=!i;render();return}
+  if(a==="jmore"){JF.days+=7;render();return}
   if(a==="skstep"){SK_STEP=[0.25,0.5,0.75,1].includes(num(b.dataset.p))?num(b.dataset.p):1;render();return}
   if(a==="expd"||a==="exps"||a==="expw"){if(!canView())return;a==="expd"?exportDevices(b.dataset.k):a==="exps"?exportStock():exportWorks();return}
   /* усе нижче потребує прав */
@@ -1751,11 +1759,29 @@ function formMaint(id){
 }
 
 /* ---------- журнал дій (адмін) ---------- */
+/* ---------- журнал: дні згортаються, чипи за типом, вибір людини, підвантаження по 7 днів ---------- */
+const JK={st:["📦","Склад"],rq:["⚠️","Заявки"],dv:["🖨️","Пристрої"],us:["👤","Користувачі"],dl:["🗑️","Видалення"]};
+let JF={k:"all",who:"",days:7,open:{}};
+const jKind=a=>{const t=String(a.act||"");return /видалення/i.test(t)?"dl":/^Склад/.test(t)?"st":/^Заявка/.test(t)?"rq":/^(Користувач|Новий обліковий|Пароль|Резервна)/.test(t)?"us":"dv"};
+const jAct=t=>t==="Склад: списання"?"Списання фарби":String(t).replace(/^Склад: ([+−])/,"Склад $1");
 function journalPage(){
-  const q=F.q.toLowerCase(),l=S.audit.filter(a=>!q||[a.act,a.text,a.by,author(a)].join(" ").toLowerCase().includes(q));
+  const q=F.q.toLowerCase(),td=today(),yd=ymd(new Date(Date.now()-864e5));
+  const base=S.audit.filter(a=>(!q||[a.act,a.text,a.by,author(a)].join(" ").toLowerCase().includes(q))&&(!JF.who||author(a)===JF.who));
+  const l=base.filter(a=>JF.k==="all"||jKind(a)===JF.k);
+  const people=[...new Set(S.audit.map(author).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"uk"));
+  const days=[];l.forEach(a=>{const k=ymd(new Date(a.ts)),g=days[days.length-1];if(g&&g.k===k)g.l.push(a);else days.push({k,l:[a]})});
+  const shown=days.slice(0,JF.days);
+  const chip=(k,t,n)=>`<button data-a=jf data-k="${k}" class="${JF.k===k?"on":""}">${t}<span>${n}</span></button>`;
+  const dayHtml=(g,i)=>{const open=JF.open[g.k]??i===0,name=g.k===td?"Сьогодні":g.k===yd?"Вчора":"";
+    const sum=Object.entries(JK).map(([k,v])=>[v[1].toLowerCase(),g.l.filter(a=>jKind(a)===k).length]).filter(x=>x[1]).map(x=>x[0]+" "+x[1]).join(" · ");
+    return `<div class="card jd"><button type=button class=jdh data-a=jd data-d="${g.k}" aria-expanded="${open}"><span><span class=jdc>${open?"▾":"▸"}</span> <b>${name?name+", ":""}${fmt(g.k)}</b></span><span class=mu>${g.l.length} ${g.l.length%10===1&&g.l.length%100!==11?"дія":g.l.length%10>=2&&g.l.length%10<=4&&(g.l.length%100<10||g.l.length%100>=20)?"дії":"дій"} · ${sum}</span></button>
+    ${open?g.l.map(a=>{const k=jKind(a),d=new Date(a.ts);return `<div class=jr><span class=mu>${p2(d.getHours())}:${p2(d.getMinutes())}</span><span class="jic j-${k}" title="${JK[k][1]}">${JK[k][0]}</span><span class=jtx><b>${esc(jAct(a.act))}</b> <span class=mu>${esc(a.text)}</span></span><span class=jwho>${authorH(a)}</span></div>`}).join(""):""}</div>`};
   return ph("Журнал","📜","Хто і що робив на сайті (останні 300 дій, бачать лише адміни)")+
-  `<div class=card><label>Пошук</label><input id=q placeholder="Дія, пристрій, користувач…" value="${esc(F.q)}"></div>
-  <div class=card><div class=ch><table><tr><th>Час</th><th>Хто</th><th>Дія</th><th>Деталі</th></tr>${l.map(a=>`<tr><td style="white-space:nowrap">${dtime(a.ts)}</td><td>${authorH(a)}</td><td><span class=tag>${esc(a.act)}</span></td><td>${esc(a.text)}</td></tr>`).join("")||"<tr><td class=mu colspan=4>Записів немає</td></tr>"}</table></div></div>`;
+  `<div class="card skbar"><input id=q placeholder="Пошук: дія, пристрій, людина…" value="${esc(F.q)}" aria-label="Пошук у журналі" style="flex:1;min-width:200px;max-width:none">
+  <select data-jw aria-label="Людина" style="width:auto"><option value="">Усі люди</option>${people.map(p=>`<option value="${esc(p)}" ${JF.who===p?"selected":""}>${esc(p)}</option>`).join("")}</select></div>
+  <div class=chips style="margin-bottom:10px">${chip("all","Усі",base.length)}${Object.entries(JK).map(([k,v])=>chip(k,v[0]+" "+v[1],base.filter(a=>jKind(a)===k).length)).join("")}</div>
+  ${shown.length?shown.map(dayHtml).join(""):'<div class=card><p class=mu>Записів немає</p></div>'}
+  ${days.length>shown.length?`<div style="text-align:center;margin:6px 0 14px"><button data-a=jmore>Показати ще 7 днів <span class=mu>(${days.length-shown.length} дн. ще)</span></button></div>`:l.length?'<p class=mu style="text-align:center">Це всі записи, які зберігаються в журналі (останні 300 дій).</p>':""}`;
 }
 
 /* ---------- інвентаризація (адмін) ---------- */
@@ -1943,7 +1969,7 @@ document.addEventListener("click",async e=>{
     }
     if(a==="rqdel"){
       if(!isSup())return;
-      if(confirm("Видалити заявку?")){await deleteDoc(doc(fdb,"requests",id));log("Заявка: видалення",id)}return;
+      if(confirm("Видалити заявку?")){const r0=S.requests.find(x=>x.id===id);await deleteDoc(doc(fdb,"requests",id));log("Заявка: видалення",r0?"«"+r0.title+"» · "+dname(dv(r0.did)):id)}return;
     }
     if(a==="invstart"){
       if(!isAdmin())return;
@@ -2046,6 +2072,7 @@ document.addEventListener("change",async e=>{
       }
     }catch(x){fail(x)}
   }
+  if(t.matches("select[data-jw]")){JF.who=t.value;JF.days=7;render();return}
   if(t.dataset.rx&&isAdmin()){
     try{
       const r=S.requests.find(x=>x.id===t.dataset.rx);
