@@ -35,7 +35,7 @@ h3{margin:0 0 6px;font-size:17px}
 
 /* каркас */
 #side{background:var(--side);border-bottom:1px solid var(--bd);padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;flex:1;min-width:150px}
+.brand{color:inherit;text-decoration:none;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;flex:1;min-width:150px}
 #nav{display:flex;gap:2px;overflow-x:auto;width:100%;order:3;scrollbar-width:none}
 #nav::-webkit-scrollbar{display:none}
 #nav button{flex:none;border:0;background:none;border-radius:10px;padding:9px 12px;text-align:left;font-weight:500;transition:transform .15s ease,background-color .15s ease,box-shadow .15s ease}
@@ -275,10 +275,10 @@ dialog .card{-webkit-backdrop-filter:none;backdrop-filter:none}
 </head>
 <body class="noauth">
 <aside id="side">
-  <div class="brand">
+  <a class="brand" href="#/" title="На головну">
     <svg viewBox="0 0 38 38" width="30" height="30" aria-hidden="true"><rect x="3" y="3" width="32" height="32" rx="9" fill="#3B6FE8"/><path d="M11 15h16v9H11z" fill="#fff"/><path d="M14 11h10v4H14z" fill="#fff" opacity=".7"/></svg>
     <span id="site">Облік техніки</span>
-  </div>
+  </a>
   <nav id="nav"></nav>
   <div class="side-foot">
     <div id="who" class="mu"></div>
