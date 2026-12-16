@@ -75,6 +75,9 @@ body.noauth #nav,body.noauth .side-foot{display:none}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:130px}
 .row>button{flex:0 0 auto;min-width:0}
+.rqr{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--bd);font-size:14px;cursor:pointer}.rqr:hover{background:color-mix(in srgb,var(--ac) 4%,var(--card))}.rqr .tag{margin:0}.rqxw{padding:8px;border-top:1px solid var(--bd)}
+@media(max-width:600px){.rqr{grid-template-columns:minmax(0,1fr) auto}.rqr>span:first-child{grid-column:1/-1}.rqr .jtx{white-space:normal}}
+.rqh{justify-content:space-between;flex-wrap:nowrap;align-items:flex-start}.rqh>b{flex:1;min-width:0;overflow-wrap:anywhere}.rqh>.tag{flex:0 0 auto;min-width:0;margin:2px 0 0}
 .dv{display:block;border-left:4px solid var(--mu);margin:0;position:relative;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease,background-color .15s ease}
 .dv:hover{border-color:var(--bd);border-left-color:currentColor;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .card.dv:hover{transform:translateY(-3px) scale(1.03);z-index:2;background:color-mix(in srgb,var(--ac) 5%,var(--card));border-top-color:var(--ac);border-right-color:var(--ac);border-bottom-color:var(--ac);box-shadow:0 8px 22px rgba(0,0,0,.18)}
@@ -1408,6 +1411,9 @@ document.addEventListener("click",async e=>{
   if(a==="jf"){JF.k=b.dataset.k;JF.days=7;render();return}
   if(a==="jd"){const k=b.dataset.d,i=b.getAttribute("aria-expanded")==="true";JF.open[k]=!i;render();return}
   if(a==="jmore"){JF.days+=7;render();return}
+  if(a==="rqx"){const id=b.dataset.id;RQV.exp[id]=!RQV.exp[id];render();return}
+  if(a==="rqm"){RQV.open[b.dataset.m]=b.dataset.o!=="1";render();return}
+  if(a==="rqmore"){RQV.months+=1;render();return}
   if(a==="skstep"){SK_STEP=[0.25,0.5,0.75,1].includes(num(b.dataset.p))?num(b.dataset.p):1;render();return}
   if(a==="expd"||a==="exps"||a==="expw"){if(!canView())return;a==="expd"?exportDevices(b.dataset.k):a==="exps"?exportStock():exportWorks();return}
   /* усе нижче потребує прав */
@@ -1680,16 +1686,39 @@ function execOpts(cur){
   const names=[...new Set([DEFAULT_EXEC,SUP_NAME,...S.users.filter(u=>u.active&&(u.role==="tech"||u.role==="admin")).map(u=>u.name||u.email),...(cur?[cur]:[])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"uk"));
   return names.map(n=>`<option value="${esc(n)}" ${n===cur?"selected":""}>${esc(n)}</option>`).join("");
 }
+let RQV={sort:"new",months:1,open:{},exp:{}};
+const RQ_SORT=[["new","Нові спершу"],["old","Старі спершу"],["dev","За принтером"],["loc","За розташуванням"]];
+const RQ_MN=["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
+const rqOpen=r=>r.status==="нова"||r.status==="в роботі";
+function rqCard(r,ce,x){const d=dv(r.did);return `<div class="card${x?" rqxc":""}" style="margin:0"><div class="row rqh"><b>${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${authorH(r)} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${r.used?`<div class=mu style="margin-top:6px">💧 Списано: <b>${esc(r.used)}</b></div>`:""}${ce&&inkPr(d)&&r.status!=="відхилено"?`<div class=row style="margin-top:10px"><button data-a=ink data-id="${esc(r.id)}">💧 Списати фарбу</button></div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isSup()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}${x?`<div class=row style="margin-top:8px"><button data-a=rqx data-id="${esc(r.id)}">▴ Згорнути</button></div>`:""}</div>`}
+function rqRow(r){const d=dv(r.did),t=new Date(r.ts);
+  return `<button type=button class=rqr data-a=rqx data-id="${esc(r.id)}" title="Відкрити картку"><span class=mu>${p2(t.getDate())}.${p2(t.getMonth()+1)} ${p2(t.getHours())}:${p2(t.getMinutes())}</span><span class=jtx><b>${esc(r.title)}</b> · ${esc(dname(d))}<span class=mu>${d&&d.loc?" · "+esc(d.loc):""}${r.used?" · 💧 "+esc(r.used):""}</span></span>${rqTag(r.status)}</button>`}
 function requestsPage(){
   const all=[...S.requests].sort((a,b)=>b.ts-a.ts);
-  const cnt=k=>k==="all"?all.length:k==="open"?all.filter(r=>r.status==="нова"||r.status==="в роботі").length:all.filter(r=>r.status===k).length;
+  const cnt=k=>k==="all"?all.length:k==="open"?all.filter(rqOpen).length:all.filter(r=>r.status===k).length;
   const chips=[["open","Відкриті"],["нова","Нові"],["в роботі","В роботі"],["виконано","Виконані"],["відхилено","Відхилені"],["all","Усі"]];
-  const l=all.filter(r=>RQF==="all"||(RQF==="open"?(r.status==="нова"||r.status==="в роботі"):r.status===RQF));
-  const ce=canEdit();
+  const q=F.q.trim().toLowerCase();
+  const hay=r=>{const d=dv(r.did);return [r.title,r.text,r.note,r.used,r.who,r.by,execOf(r),dname(d),d&&d.loc,d&&d.tag].join(" ").toLowerCase()};
+  const nm=r=>dname(dv(r.did)).toLowerCase(),lc=r=>((dv(r.did)||{}).loc||"").toLowerCase();
+  const cmp={new:(a,b)=>b.ts-a.ts,old:(a,b)=>a.ts-b.ts,dev:(a,b)=>nm(a).localeCompare(nm(b),"uk")||b.ts-a.ts,loc:(a,b)=>lc(a).localeCompare(lc(b),"uk")||b.ts-a.ts}[RQV.sort]||((a,b)=>b.ts-a.ts);
+  const l=all.filter(r=>RQF==="all"||(RQF==="open"?rqOpen(r):r.status===RQF)).filter(r=>!q||hay(r).includes(q)).sort(cmp);
+  const ce=canEdit(),op=l.filter(rqOpen),cl=l.filter(r=>!rqOpen(r));
+  const mk=r=>{const t=new Date(r.ts);return t.getFullYear()+"-"+p2(t.getMonth()+1)};
+  const gm={};cl.forEach(r=>{(gm[mk(r)]??=[]).push(r)});
+  let months=Object.keys(gm).sort();if(RQV.sort!=="old")months.reverse();
+  const shown=q?months:months.slice(0,RQV.months);
+  const mHtml=(k,i)=>{const g=gm[k],o=q?true:(RQV.open[k]??i===0),[y,mo]=k.split("-"),dn=g.filter(r=>r.status==="виконано").length,rj=g.length-dn;
+    return `<div class="card jd"><button type=button class=jdh data-a=rqm data-m="${k}" data-o="${o?1:0}" aria-expanded="${o}"><span><span class=jdc>${o?"▾":"▸"}</span> <b>${RQ_MN[+mo-1]} ${y}</b></span><span class=mu>${dn?"виконано "+dn:""}${dn&&rj?" · ":""}${rj?"відхилено "+rj:""}</span></button>
+    ${o?g.map(r=>RQV.exp[r.id]?`<div class=rqxw>${rqCard(r,ce,1)}</div>`:rqRow(r)).join(""):""}</div>`};
   return ph("Заявки","⚠️","Повідомлення про несправності")+
   `<div class=row style="margin-bottom:10px"><button class=p data-a=rqnew>＋ Нова заявка</button></div>
+  <div class="card skbar"><input id=q placeholder="Пошук: принтер, розташування, автор, текст…" value="${esc(F.q)}" aria-label="Пошук заявок" style="flex:1;min-width:200px;max-width:none">
+  <select data-rqsort aria-label="Порядок" style="width:auto">${RQ_SORT.map(o=>`<option value="${o[0]}" ${RQV.sort===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
   <div class=chips>${chips.map(c=>`<button data-rf="${c[0]}" class="${RQF===c[0]?"on":""}">${c[1]} <span>${cnt(c[0])}</span></button>`).join("")}</div>
-  <div class=grid>${l.map(r=>{const d=dv(r.did);return `<div class="card" style="margin:0"><div class=row style="justify-content:space-between;flex-wrap:nowrap"><b style="flex:1">${esc(r.title)}</b>${rqTag(r.status)}</div><div class=mu><a href="#/d/${esc(r.did)}" style="text-decoration:underline">${esc(dname(d))}</a>${d&&d.loc?" · "+esc(d.loc):""}</div>${r.text?`<p style="margin:8px 0">${esc(r.text)}</p>`:""}<div class=mu>Автор: ${authorH(r)} · ${dtime(r.ts)}</div><div class=mu>Виконавець: ${isAdmin()?`<select data-rx="${esc(r.id)}" aria-label="Виконавець" style="width:auto;padding:4px 8px;margin-left:4px">${execOpts(execOf(r))}</select>`:`<b>${esc(execOf(r))}</b>`}</div>${r.note?`<div class=mu style="margin-top:6px">Примітка: ${esc(r.note)}</div>`:""}${r.used?`<div class=mu style="margin-top:6px">💧 Списано: <b>${esc(r.used)}</b></div>`:""}${ce&&inkPr(d)&&r.status!=="відхилено"?`<div class=row style="margin-top:10px"><button data-a=ink data-id="${esc(r.id)}">💧 Списати фарбу</button></div>`:""}${ce?`<div class=row style="margin-top:10px;flex-wrap:nowrap"><select data-rs="${esc(r.id)}" aria-label="Статус">${RQ_ST.map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select><button data-a=rqnote data-id="${esc(r.id)}" title="Примітка">✎</button>${isSup()?`<button class=d data-a=rqdel data-id="${esc(r.id)}" title="Видалити">✕</button>`:""}</div>`:""}</div>`}).join("")||"<p class=mu>Заявок немає</p>"}</div>`;
+  ${op.length?`<div class=grid style="margin-bottom:12px">${op.map(r=>rqCard(r,ce,0)).join("")}</div>`:""}
+  ${shown.map(mHtml).join("")}
+  ${months.length>shown.length?`<div style="text-align:center;margin:6px 0 14px"><button data-a=rqmore>Показати ще місяць <span class=mu>(${months.length-shown.length} міс. ще)</span></button></div>`:""}
+  ${l.length?"":`<div class=card><p class=mu>${q?"Нічого не знайдено":"Заявок немає"}</p></div>`}`;
 }
 /* ---------- списання фарби із заявки (лише струменеві принтери з чорнилом; тонерні — ні) ---------- */
 const isInkS=s=>isR(s)||/\bepson\b/i.test(s.name);
@@ -2073,6 +2102,7 @@ document.addEventListener("change",async e=>{
     }catch(x){fail(x)}
   }
   if(t.matches("select[data-jw]")){JF.who=t.value;JF.days=7;render();return}
+  if(t.matches("select[data-rqsort]")){RQV.sort=t.value;render();return}
   if(t.dataset.rx&&isAdmin()){
     try{
       const r=S.requests.find(x=>x.id===t.dataset.rx);
