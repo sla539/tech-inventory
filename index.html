@@ -7,8 +7,14 @@
 <meta name="theme-color" content="#111827">
 <script>if(window.top!==window.self)document.documentElement.style.display="none"</script>
 <script src="vendor/qrcode-1.0.0.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="preload" href="vendor/inter-4/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Inter 4 (SIL OFL 1.1, vendor/inter-4/OFL.txt) — лежить на сайті, без Google Fonts */
+@font-face{font-family:Inter;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/inter-4/inter-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Inter;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/inter-4/inter-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/inter-4/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
 <style>
 /* Облік техніки — стиль «Корпоративний»: бокове меню, тихі картки, спокійні кольори */
 :root{--bg:#F3F4F6;--card:#FFFFFF;--tx:#1F2430;--mu:#6B7280;--bd:#E7E9EE;--ac:#3B6FE8;--ac2:#E8EFFD;--ok:#2F8F46;--wr:#A86A00;--er:#DC2626;--sel:#D9EDCC;--btn:#111827;--btx:#FFFFFF;--side:#FFFFFF;color-scheme:light}
@@ -1297,7 +1303,7 @@ function usersPage(){
   return ph("Користувачі","👤","Схвалення доступу й ролі: перегляд, технік, адмін")+
   `<div class=rpg>${kc("Усього",S.users.length," hi")}${kc("Активні",n(u=>u.active&&u.role!=="pending"))}${kc("Очікують",pend.length,"",pend.length?"var(--wr)":"")}${kc("Адміни",n(u=>u.role==="admin"&&u.active))}</div>
   ${isSup()?(()=>{let t=0;try{t=+localStorage.getItem("ti_bk")||0}catch(x){}const old=!t||Date.now()-t>30*864e5;
-    return `<div class=card style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b>💾 Резервна копія бази</b><div class=mu>Усі дані одним файлом: пристрої, історія, склад, заявки, файли, фото моделей, журнал, користувачі. Зберігайте файл у надійному місці — у ньому пошти працівників.</div><div class=mu style="margin-top:4px">Остання копія з цього комп'ютера: ${t?`<b style="color:${old?"var(--wr)":"var(--ok)"}">${dtime(t)}</b>`:'<b style="color:var(--wr)">ще не робилась</b>'}${old?" · варто зробити свіжу":""}</div></div><button class=p data-a=backup>⬇ Завантажити копію</button></div>`})():""}
+    return `<div class=card style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b>💾 Резервна копія бази</b><div class=mu>Усі дані одним файлом: пристрої, історія, склад, заявки, файли, фото моделей, журнал, користувачі. Зберігайте файл у надійному місці — у ньому пошти працівників.</div><div class=mu style="margin-top:4px">Остання копія з цього комп'ютера: ${t?`<b style="color:${old?"var(--wr)":"var(--ok)"}">${dtime(t)}</b>`:'<b style="color:var(--wr)">ще не робилась</b>'}${old?" · варто зробити свіжу":""}</div></div><div class=row style="flex:0 0 auto;gap:8px"><button class=p data-a=backup>⬇ Завантажити копію</button><button data-a=rspick>⬆ Відновити з файлу</button><input type=file id=rsfile accept=".json,application/json" hidden></div></div>`})():""}
   ${pend.length?`<div class="card uspend"><b>🕓 Очікують схвалення (${pend.length})</b>${pend.map(u=>`<div class=uspr><span><b>${esc(u.name||"без імені")}</b> ${wp(u)} <span class=mu>${esc(u.email)}${u.ts?" · "+dtime(u.ts):""}</span></span><span class=usa style="margin:0">${qb(u,"viewer","👁 Перегляд")}${qb(u,"tech","🛠 Технік")}<button data-a=tgl data-id="${esc(u.id)}" class=d>✕ Відхилити</button></span></div>`).join("")}</div>`:""}
   ${ME.sup?`<div class=row style="margin-bottom:10px"><button class=p data-a=usernew>＋ Створити обліковий запис</button></div>`:""}
   <div class=usg>${rest.map(card).join("")||"<p class=mu>Користувачів ще немає</p>"}</div>
@@ -1321,7 +1327,8 @@ function authHtml(){
 /* ---------- головний рендер ---------- */
 function render(){
   document.body.classList.toggle("noauth",ST!=="ok");
-  if(ST!=="ok"){$("#m").innerHTML=authHtml();return}
+  if(ST!=="ok"){document.title=SITE_NAME;$("#m").innerHTML=authHtml();return}
+  {const nNew=canView()?S.requests.filter(x=>x.status==="нова").length:0;document.title=(nNew?"("+nNew+") ":"")+SITE_NAME}
   const r=route(),key=r.page+"/"+r.id,keep=document.activeElement&&document.activeElement.id==="q";
   if(key!==lastKey){if(r.page!==lastKey.split("/")[0])F=freshF();if(r.page==="d")TAB="info";lastKey=key}
   watchFiles(r.page==="d"&&canView()?r.id:null);
@@ -1768,6 +1775,62 @@ async function backupAll(b){
   }catch(x){b.disabled=false;b.textContent=lbl;fail(x)}
 }
 
+/* ---------- відновлення з резервної копії (лише головний адмін) ----------
+   Додає записи, яких немає в базі; ті, що відрізняються, — лише якщо поставити галочку.
+   Нічого не видаляє. Журнал (audit) і користувачів (users) не відновлює. */
+const RS_COLS=["devices","events","stock","requests","files","models","counters","maint","inv"];
+const RS_NAME={devices:"Пристрої",events:"Історія",stock:"Склад",requests:"Заявки",files:"Файли",models:"Фото моделей",counters:"Лічильники",maint:"Графік ТО",inv:"Інвентаризація"};
+let RS=null;
+const rsIdOk=(c,id)=>typeof id==="string"&&(c==="models"?/^[a-z0-9а-яіїєґ-]{1,80}$/:/^[A-Za-z0-9_-]{1,40}$/).test(id);
+const rsCanon=v=>Array.isArray(v)?v.map(rsCanon):v&&typeof v==="object"?Object.keys(v).sort().reduce((o,k)=>(o[k]=rsCanon(v[k]),o),{}):v;
+const rsSame=(a,b)=>JSON.stringify(rsCanon(a))===JSON.stringify(rsCanon(b));
+async function restorePick(file){
+  RS=null;
+  let j;try{j=JSON.parse(await file.text())}catch(x){return alert("Цей файл не схожий на резервну копію (не JSON).")}
+  if(!j||j.app!=="Облік техніки"||j.format!==1||!j.collections||typeof j.collections!=="object")return alert("Це не резервна копія «Облік техніки».");
+  dlg(`<h3>⬆ Відновлення з файлу</h3><p class=mu>⏳ Порівнюю копію з поточною базою…</p>`);
+  const plan={};let bad=0;
+  try{
+    for(const c of RS_COLS){
+      const arr=Array.isArray(j.collections[c])?j.collections[c]:[];
+      const sn=await getDocs(collection(fdb,c)),cur=new Map(sn.docs.map(d=>[d.id,d.data()]));
+      const add=[],chg=[];let eq=0;
+      for(const x of arr){
+        if(!x||typeof x!=="object"||!rsIdOk(c,x.id)){bad++;continue}
+        const {id,...data}=x;
+        if(!cur.has(id))add.push([id,data]);else if(rsSame(cur.get(id),data))eq++;else chg.push([id,data]);
+      }
+      plan[c]={add,chg,eq};
+    }
+  }catch(x){$("#dg").close();return fail(x)}
+  RS={plan,file:String(file.name||"файл").slice(0,80),created:j.created};
+  const nAdd=RS_COLS.reduce((t,c)=>t+plan[c].add.length,0),nChg=RS_COLS.reduce((t,c)=>t+plan[c].chg.length,0);
+  const td=(n,c)=>`<td style="text-align:right;padding:4px 8px${n&&c?";color:"+c+";font-weight:600":""}">${n}</td>`;
+  const rows=RS_COLS.map(c=>{const p=plan[c];return `<tr><td style="padding:4px 8px">${RS_NAME[c]}</td>${td(p.add.length,"var(--ok)")}${td(p.chg.length,"var(--wr)")}${td(p.eq)}</tr>`}).join("");
+  const ct=Date.parse(j.created);
+  dlg(`<h3>⬆ Відновлення з файлу</h3>
+  <div class=mu>Файл: <b>${esc(RS.file)}</b>${ct?" · копія від "+dtime(ct):""}${j.by?" · "+esc(String(j.by).slice(0,60)):""}</div>
+  <table style="margin:10px 0;font-size:14px"><tr class=mu><th style="text-align:left;padding:4px 8px">Що</th><th style="text-align:right;padding:4px 8px">Додати</th><th style="text-align:right;padding:4px 8px">Відрізняються</th><th style="text-align:right;padding:4px 8px">Однакові</th></tr>${rows}</table>
+  ${bad?`<div class=mu style="color:var(--wr)">⚠ Пропущено пошкоджених записів: ${bad}</div>`:""}
+  ${nChg?`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-weight:400"><input type=checkbox id=rsov style="width:auto;margin-top:3px"> <span>Перезаписати й ті, що відрізняються (${nChg}) — їхні поточні зміни буде замінено версією з копії</span></label>`:""}
+  <div class=mu>Записи, яких немає у файлі, не видаляються. Журнал і користувачі з копії не відновлюються.</div>
+  <div class=fh id=h_rs></div>
+  <div class=row style="margin-top:12px">${nAdd||nChg?`<button class=p data-a=rsgo>Відновити</button>`:`<span class=mu style="align-self:center">✓ База вже збігається з копією</span>`}<button data-a=x>${nAdd||nChg?"Скасувати":"Закрити"}</button></div>`);
+}
+async function restoreGo(b){
+  if(!RS||!isSup())return;
+  const ov=!!($("#rsov")&&$("#rsov").checked),ops=[];
+  for(const c of RS_COLS){const p=RS.plan[c];p.add.forEach(([id,d])=>ops.push([c,id,d]));if(ov)p.chg.forEach(([id,d])=>ops.push([c,id,d]))}
+  if(!ops.length){const h=$("#h_rs");if(h){h.textContent="⚠ Немає чого додавати. Поставте галочку, щоб перезаписати ті, що відрізняються.";h.style.color="var(--er)"}return}
+  b.disabled=true;b.textContent="⏳ Відновлюю…";
+  try{
+    for(let i=0;i<ops.length;i+=400){const wb=writeBatch(fdb);ops.slice(i,i+400).forEach(([c,id,d])=>wb.set(doc(fdb,c,id),d));await wb.commit()}
+    const sum=RS_COLS.map(c=>{const p=RS.plan[c],n=p.add.length+(ov?p.chg.length:0);return n?RS_NAME[c]+": "+n:""}).filter(Boolean).join(", ");
+    log("Відновлення",RS.file+" · "+sum);
+    $("#dg").close();RS=null;alert("Відновлено записів: "+ops.length+"\n"+sum);
+  }catch(x){b.disabled=false;b.textContent="Відновити";fail(x)}
+}
+
 function formRequest(did){
   const ds=[...S.devices].sort((a,b)=>(a.kind+a.model).localeCompare(b.kind+b.model,"uk"));
   dlg(`<h3>Повідомити про несправність</h3>${sel("Пристрій","q1",ds.map(d=>[d.id,KINDS[d.kind].icon+" "+dname(d)+(d.loc?" — "+d.loc:"")]),did||(ds[0]||{}).id)}${fld("Коротко, що сталося","q2","","text","maxlength=100")}<div class=fh id=h_q2></div><label for=q3>Подробиці</label><textarea id=q3 rows=3 maxlength=500></textarea><div class=row style="margin-top:12px"><button class=p data-a=rqsave>Надіслати</button><button data-a=x>Скасувати</button></div>`);
@@ -1798,7 +1861,7 @@ function formMaint(id){
 /* ---------- журнал: дні згортаються, чипи за типом, вибір людини, підвантаження по 7 днів ---------- */
 const JK={st:["📦","Склад"],rq:["⚠️","Заявки"],dv:["🖨️","Пристрої"],us:["👤","Користувачі"],dl:["🗑️","Видалення"]};
 let JF={k:"all",who:"",days:7,open:{}};
-const jKind=a=>{const t=String(a.act||"");return /видалення/i.test(t)?"dl":/^Склад/.test(t)?"st":/^Заявка/.test(t)?"rq":/^(Користувач|Новий обліковий|Пароль|Резервна)/.test(t)?"us":"dv"};
+const jKind=a=>{const t=String(a.act||"");return /видалення/i.test(t)?"dl":/^Склад/.test(t)?"st":/^Заявка/.test(t)?"rq":/^(Користувач|Новий обліковий|Пароль|Резервна|Відновлення)/.test(t)?"us":"dv"};
 const jAct=t=>t==="Склад: списання"?"Списання фарби":String(t).replace(/^Склад: ([+−])/,"Склад $1");
 function journalPage(){
   const q=F.q.toLowerCase(),td=today(),yd=ymd(new Date(Date.now()-864e5));
@@ -1972,6 +2035,8 @@ document.addEventListener("click",async e=>{
       log("Заявка",dname(d0)+": "+title);dg.close();location.hash="#/requests";return;
     }
     if(a==="backup"){if(isSup())await backupAll(b);return}
+    if(a==="rsgo"){if(isSup())await restoreGo(b);return}
+    if(a==="rspick"){if(isSup()&&$("#rsfile"))$("#rsfile").click();return}
     if(a==="ink"){if(canEdit())formInk(id);return}
     if(a==="inkp"){if(!INK)return;INK.pick[b.dataset.s]=num(b.dataset.p);$("#inkrows").innerHTML=inkRows();const h=$("#inksum");h.textContent=inkSum();h.style.color="";return}
     if(a==="inksave"){
@@ -2090,6 +2155,7 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",async e=>{
   const t=e.target;
+  if(t.id==="rsfile"){const f=t.files&&t.files[0];t.value="";if(f&&isSup())await restorePick(f);return}
   if(t.dataset.rs&&canEdit()){
     try{
       const r=S.requests.find(x=>x.id===t.dataset.rs);

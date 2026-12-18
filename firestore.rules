@@ -54,6 +54,10 @@ service cloud.firestore {
 
     // Час запису (мілісекунди) має бути близьким до часу сервера (±5 хв),
     // щоб не можна було «закріпити» запис у майбутньому чи записати заднім числом.
+    // Відновлення з резервної копії: головний адмін записує документи як є (без перевірок формату),
+    // бо в копії старі дати й лічильники. Лише створення/заміна, видалення — за звичайними правилами.
+    function restoreOk(id) { return isSuper() && id is string && id.matches('^[A-Za-z0-9_-]{1,40}$'); }
+
     function fresh(t) {
       return t is number && t > request.time.toMillis() - 300000 && t < request.time.toMillis() + 300000;
     }
@@ -99,6 +103,7 @@ service cloud.firestore {
 
     // ---------- пристрої ----------
     match /devices/{id} {
+      allow create, update: if restoreOk(id);
       function validDevice() {
         let d = request.resource.data;
         return d.keys().hasOnly(['kind','tag','model','sn','status','loc','resp','ip','cart','cnt','lastInv','note','ts','assign','res','load','cnt0','cdate','ev'])
@@ -150,6 +155,7 @@ service cloud.firestore {
 
     // ---------- історія: видачі, статуси, роботи, звірки ----------
     match /events/{id} {
+      allow create, update: if restoreOk(id);
       function validEvent() {
         let d = request.resource.data;
         return d.keys().hasOnly(['did','type','sub','date','text','cost','by','who','resp','ts'])
@@ -174,6 +180,7 @@ service cloud.firestore {
 
     // ---------- склад: витратні матеріали ----------
     match /stock/{id} {
+      allow create, update: if restoreOk(id);
       function validStock() {
         let d = request.resource.data;
         return d.keys().hasOnly(['name','qty','min','ts'])
@@ -191,6 +198,7 @@ service cloud.firestore {
 
     // ---------- файли й фото (до ~0,9 МБ, зберігаються в базі) ----------
     match /files/{id} {
+      allow create, update: if restoreOk(id);
       function validFile() {
         let d = request.resource.data;
         return d.keys().hasOnly(['did','name','data','by','who','ts'])
@@ -211,6 +219,7 @@ service cloud.firestore {
     // ---------- фото моделей: одне на модель (id = нормалізована назва моделі) ----------
     // додати може технік/адмін; замінити чи видалити — лише адмін
     match /models/{id} {
+      allow create, update: if isSuper() && id.matches('^[a-z0-9а-яіїєґ-]{1,80}$');
       function validModel() {
         let d = request.resource.data;
         return d.keys().hasOnly(['name','img','by','who','ts'])
@@ -229,6 +238,7 @@ service cloud.firestore {
 
     // ---------- заявки на несправності: створює будь-хто з доступом, статуси міняє технік/адмін ----------
     match /requests/{id} {
+      allow create, update: if restoreOk(id);
       function validReq() {
         let d = request.resource.data;
         return d.keys().hasOnly(['did','title','text','status','note','by','who','ts','upd'])
@@ -268,7 +278,8 @@ service cloud.firestore {
           || (isAdmin() && a in ['Фото моделі: заміна', 'Фото моделі: видалення', 'Видалення пристрою', 'Склад: видалення',
                                  'Імпорт', 'Пароль: лист скидання', 'Користувач: роль', 'Користувач: вимкнено', 'Користувач: увімкнено',
                                  'Заявка: видалення', 'Заявка: виконавець', 'Інвентаризація', 'ТО: графік', 'ТО виконано',
-                                 'ТО: прибрано з графіка', 'Новий обліковий запис', 'Резервна копія']);
+                                 'ТО: прибрано з графіка', 'Новий обліковий запис', 'Резервна копія'])
+          || (isSuper() && a == 'Відновлення');
       }
       allow create: if canView() && okId(id) && actOk(request.resource.data.act)
             && request.resource.data.keys().hasOnly(['act','text','by','who','ts'])
@@ -282,6 +293,7 @@ service cloud.firestore {
 
     // ---------- історія лічильників принтерів (читають усі з доступом — потрібна для прогнозу заправки) ----------
     match /counters/{id} {
+      allow create, update: if restoreOk(id);
       allow read: if canView();
       allow create: if canEdit() && okId(id)
             && request.resource.data.keys().hasOnly(['did','cnt','date','by','who','ts'])
@@ -297,6 +309,7 @@ service cloud.firestore {
 
     // ---------- графік технічного обслуговування (лише адмін) ----------
     match /maint/{id} {
+      allow create, update: if restoreOk(id);
       allow read, delete: if isAdmin();
       allow create, update: if isAdmin()
             && request.resource.data.keys().hasOnly(['every','last','note','ts'])
@@ -308,6 +321,7 @@ service cloud.firestore {
 
     // ---------- сесія інвентаризації (лише адмін) ----------
     match /inv/{id} {
+      allow create, update: if restoreOk(id);
       allow read, delete: if isAdmin();
       allow create, update: if isAdmin() && id == 'session'
             && request.resource.data.keys().hasOnly(['start','by'])
