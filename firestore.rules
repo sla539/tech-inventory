@@ -270,8 +270,16 @@ service cloud.firestore {
     match /audit/{id} {
       allow read: if isAdmin();
       // лише відомі типи дій і лише ті, що відповідають ролі (список — виклики log() в index.html)
+      // «Заявка» — лише разом зі створенням цієї заявки в тому ж пакеті: id запису = 'rq_' + id заявки,
+      // заявки до пакета не було, після — є, і автор той самий. Так один запис на заявку, без флуду журналу.
+      function reqLogOk(id) {
+        return id.matches('^rq_[A-Za-z0-9]{20}$')
+          && !exists(/databases/$(database)/documents/requests/$(id[3:23]))
+          && existsAfter(/databases/$(database)/documents/requests/$(id[3:23]))
+          && getAfter(/databases/$(database)/documents/requests/$(id[3:23])).data.by == request.resource.data.by;
+      }
       function actOk(a) {
-        return a == 'Заявка'
+        return (a == 'Заявка' && reqLogOk(id))
           || (canEdit() && a in ['Редагування', 'Новий пристрій', 'Видача', 'Прийом', 'Статус', 'Робота', 'Звірка',
                                  'Склад: зміна', 'Склад: новий', 'Склад: +1', 'Склад: −1', 'Склад: +0,25', 'Склад: −0,25', 'Склад: +0,5', 'Склад: −0,5',
                                  'Склад: +0,75', 'Склад: −0,75', 'Склад: списання', 'Заявка: статус', 'Фото моделі'])

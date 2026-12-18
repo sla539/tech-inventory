@@ -2031,8 +2031,11 @@ document.addEventListener("click",async e=>{
       if(!did)return alert("Оберіть пристрій");
       if(!title){setH("q2","Опишіть коротко, що сталося");$("#q2").focus();return}
       const d0=dv(did);
-      await addDoc(collection(fdb,"requests"),{did,title,text,status:"нова",note:"",by:byName(),who:whoName(),ts:Date.now(),upd:Date.now()});
-      log("Заявка",dname(d0)+": "+title);dg.close();location.hash="#/requests";return;
+      // заявка і запис журналу — одним пакетом: правила пускають «Заявка» в журнал лише разом з новою заявкою (id запису = "rq_"+id заявки)
+      const rref=doc(collection(fdb,"requests")),wb=writeBatch(fdb),now=Date.now();
+      wb.set(rref,{did,title,text,status:"нова",note:"",by:byName(),who:whoName(),ts:now,upd:now});
+      wb.set(doc(fdb,"audit","rq_"+rref.id),{act:"Заявка",text:String(dname(d0)+": "+title).slice(0,300),by:byName(),who:whoName(),ts:now});
+      await wb.commit();dg.close();location.hash="#/requests";return;
     }
     if(a==="backup"){if(isSup())await backupAll(b);return}
     if(a==="rsgo"){if(isSup())await restoreGo(b);return}
